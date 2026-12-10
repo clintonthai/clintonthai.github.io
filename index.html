@@ -74,7 +74,18 @@
         width: 100%; height: 100%;
         object-fit: cover; object-position: center bottom;
         will-change: transform;
+        transition: opacity 1.1s ease;
       }
+      /* Building clip that cross-fades in over the photo once scrolling starts */
+      .hero-bg video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover; object-position: center 38%;
+        opacity: 0; transition: opacity 1.1s ease;
+        pointer-events: none;
+      }
+      header.hero.video-on .hero-bg video { opacity: 1; }
+      header.hero.video-on .hero-bg img { opacity: 0; }
       .hero-shade {
         position: absolute; inset: 0; z-index: -1; pointer-events: none;
         background:
@@ -93,6 +104,25 @@
         color: #3b2d20; backdrop-filter: blur(6px);
       }
       .hero .linkrow a:hover { border-color: #ffffff; color: var(--accent-deep); }
+      /* Hero social links as app-logo icon buttons with tooltips */
+      .hero .linkrow a.icon-link {
+        width: 48px; height: 48px; min-height: 48px; padding: 0;
+        border-radius: 50%; display: inline-grid; place-items: center; position: relative;
+      }
+      .icon-link svg { width: 22px; height: 22px; display: block; fill: #3b2d20; transition: fill 0.2s ease; }
+      .icon-link:hover svg, .icon-link:focus-visible svg { fill: var(--accent-deep); }
+      .icon-link::after {
+        content: attr(data-tip);
+        position: absolute; left: 50%; bottom: calc(100% + 9px); z-index: 6;
+        transform: translate(-50%, 3px);
+        background: var(--ink); color: #fffaf1;
+        font-size: 12.5px; font-weight: 700; line-height: 1.3; white-space: nowrap;
+        padding: 5px 10px; border-radius: 8px;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .icon-link:hover::after, .icon-link:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+      .btn svg { width: 18px; height: 18px; flex: none; display: block; fill: currentColor; }
       .hero-stats { padding-top: 26px; }
       .linkrow { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
       .linkrow a, .btn {
@@ -181,6 +211,36 @@
       }
       .current-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-ink); }
 
+      /* Scroll-follow highlight: JS fills .tl-fill as you read down the
+         timeline and moves .is-active to the card in the reading zone;
+         the outline ring draws itself in around that card. Without JS
+         (or before it runs) the latest role keeps its static outline. */
+      .tl-fill {
+        position: absolute; top: 10px; left: 50%; width: 2px; margin-left: -1px;
+        height: 0; background: var(--accent); opacity: 0.85; z-index: 1;
+      }
+      .tl-fill::after {
+        content: ""; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%);
+        width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
+        box-shadow: 0 0 0 4px rgba(92, 110, 78, 0.18), 0 0 14px rgba(92, 110, 78, 0.55);
+      }
+      .tl-card { position: relative; transition: box-shadow 0.45s ease; }
+      .tl-card::after {
+        content: ""; position: absolute; inset: -1px; border-radius: 18px;
+        border: 2px solid var(--accent); opacity: 0; transform: scale(0.985);
+        transition: opacity 0.45s ease, transform 0.45s ease; pointer-events: none;
+      }
+      .tl-item.is-active .tl-card { box-shadow: 0 22px 46px rgba(95, 112, 82, 0.24); }
+      .tl-item.is-active .tl-card::after { opacity: 1; transform: scale(1); }
+      .tl-item.is-active .tl-dot { background: var(--accent); box-shadow: 0 0 0 5px var(--bg), 0 0 0 10px rgba(92, 110, 78, 0.22); }
+      .tl-item.is-active .tl-year { border-color: var(--accent); color: var(--accent-deep); }
+      .timeline.tl-live .tl-item.is-latest .tl-card { border: 1px solid var(--line); box-shadow: var(--shadow); }
+      .timeline.tl-live .tl-item.is-latest.is-active .tl-card { box-shadow: 0 22px 46px rgba(95, 112, 82, 0.24); }
+      /* Timeline cards slide in from their own side of the line */
+      html.anim .tl-item.reveal { transform: translateX(-28px); }
+      html.anim .tl-item.right.reveal { transform: translateX(28px); }
+      html.anim .tl-item.reveal.in { transform: none; }
+
       /* Games */
       .games { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
       .game { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transform-style: preserve-3d; will-change: transform; }
@@ -231,52 +291,90 @@
       }
       .tile-play svg { width: 13px; height: 13px; fill: #3b2d20; margin-left: 2px; }
 
-      /* Travel — side drawer, kept out of the main page flow */
-      nav button.nav-link {
-        font: inherit; background: none; border: 0; cursor: pointer;
-        color: var(--ink); font-weight: 600; font-size: 15px;
-        padding: 10px 12px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 10px;
+      /* Travel — a digital globe on a deep space panel, the last section
+         of the page. Canvas-drawn orthographic globe: lat/long graticule,
+         sage landmasses and glowing pins over starfield + grid layers
+         that drift at different rates as you scroll (parallax). */
+      .map-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .map-chip {
+        font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+        padding: 8px 16px; min-height: 40px; border-radius: 999px;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+        transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
       }
-      nav button.nav-link:hover { background: var(--chip); }
-      .drawer-overlay {
-        position: fixed; inset: 0; z-index: 40;
-        background: rgba(38, 28, 16, 0.52);
-        opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+      .map-chip:hover { border-color: var(--accent); color: var(--accent); }
+      .map-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .map-chip.active:hover { color: var(--accent-ink); }
+      .map-frame {
+        position: relative; border: 1px solid #2c3a24; border-radius: 20px;
+        background: radial-gradient(130% 100% at 50% 0%, #27331f 0%, #18220f 52%, #0d1308 100%);
+        overflow: hidden; box-shadow: var(--shadow);
       }
-      .drawer-overlay.open { opacity: 1; pointer-events: auto; }
-      .travel-drawer {
-        position: fixed; top: 0; right: 0; z-index: 50;
-        width: min(430px, 94vw); height: 100dvh;
-        background: var(--bg); border-left: 1px solid var(--line);
-        box-shadow: -18px 0 44px rgba(38, 28, 16, 0.22);
-        transform: translateX(105%); visibility: hidden;
-        transition: transform 0.35s ease, visibility 0s linear 0.35s;
-        overflow-y: auto; overscroll-behavior: contain;
-        padding: 20px 22px calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      .globe-stars, .globe-gridbg { position: absolute; inset: -46px; pointer-events: none; will-change: transform; }
+      .globe-stars {
+        background-image:
+          radial-gradient(1.6px 1.6px at 24px 36px, rgba(242, 248, 232, 0.95) 50%, transparent 52%),
+          radial-gradient(1.1px 1.1px at 132px 92px, rgba(242, 248, 232, 0.7) 50%, transparent 52%),
+          radial-gradient(1.3px 1.3px at 208px 168px, rgba(214, 236, 196, 0.85) 50%, transparent 52%),
+          radial-gradient(1px 1px at 74px 196px, rgba(242, 248, 232, 0.55) 50%, transparent 52%),
+          radial-gradient(1.5px 1.5px at 268px 44px, rgba(242, 248, 232, 0.8) 50%, transparent 52%),
+          radial-gradient(1px 1px at 316px 214px, rgba(242, 248, 232, 0.6) 50%, transparent 52%),
+          radial-gradient(1px 1px at 168px 22px, rgba(242, 248, 232, 0.5) 50%, transparent 52%);
+        background-size: 340px 244px;
       }
-      .travel-drawer.open { transform: none; visibility: visible; transition: transform 0.35s ease; }
-      .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-      .drawer-head h2 { font-size: 30px; }
-      .drawer-close {
-        flex: none; width: 42px; height: 42px; border-radius: 50%;
-        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      .globe-gridbg {
+        background-image:
+          linear-gradient(rgba(178, 214, 155, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(178, 214, 155, 0.08) 1px, transparent 1px);
+        background-size: 46px 46px;
+        -webkit-mask-image: radial-gradient(78% 78% at 50% 50%, #000 25%, transparent 100%);
+        mask-image: radial-gradient(78% 78% at 50% 50%, #000 25%, transparent 100%);
+      }
+      .globe-canvas { position: relative; z-index: 1; display: block; width: 100%; touch-action: none; cursor: grab; }
+      .globe-canvas:active { cursor: grabbing; }
+      .globe-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+      .map-zoom { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 6px; }
+      .map-zoom button {
+        width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(208, 235, 188, 0.35);
+        background: rgba(16, 24, 11, 0.72); color: #e6f0d8; font-size: 22px; font-weight: 700; line-height: 1;
         cursor: pointer; display: grid; place-items: center;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       }
-      .drawer-close:hover { border-color: var(--accent); color: var(--accent); }
-      .drawer-close svg { width: 16px; height: 16px; }
-      .drawer-intro { color: var(--muted); margin: 0 0 20px; font-size: 16px; }
-      .travel-drawer .travel-country { margin-bottom: 14px; }
-      .travel-country { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
-      .travel-country h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--accent-deep); margin-bottom: 12px; }
-      .travel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .travel-tile { margin: 0; position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--chip); }
-      .travel-tile img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-      .travel-tile figcaption {
-        position: absolute; left: 0; right: 0; bottom: 0;
-        padding: 20px 10px 8px;
-        background: linear-gradient(to top, rgba(38, 28, 16, 0.74), rgba(38, 28, 16, 0));
-        color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.25;
+      .map-zoom button:hover { border-color: rgba(208, 235, 188, 0.8); color: #ffffff; }
+      .map-card {
+        position: absolute; z-index: 4; width: 224px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+        box-shadow: 0 18px 40px rgba(10, 14, 6, 0.5);
+        padding: 10px; opacity: 0; pointer-events: none;
+        transform: translate(-50%, calc(-100% - 16px));
+        transition: opacity 0.18s ease;
       }
+      .map-card.below { transform: translate(-50%, 18px); }
+      .map-card.show { opacity: 1; pointer-events: auto; }
+      .map-card .photos {
+        display: flex; gap: 6px; overflow-x: auto; border-radius: 10px;
+        scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .map-card .photos::-webkit-scrollbar { display: none; }
+      .map-card .photos img {
+        flex: none; width: 100%; height: 126px; object-fit: cover;
+        border-radius: 10px; scroll-snap-align: start; background: var(--surface-2);
+      }
+      .map-card.multi .photos img { width: 146px; }
+      .map-card h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; margin: 10px 2px 0; padding-right: 24px; }
+      .map-card .sub { color: var(--muted); font-size: 13.5px; margin: 2px 2px 0; }
+      .map-card .when { color: var(--accent); font-size: 12.5px; font-weight: 700; margin: 3px 2px 2px; }
+      .map-card-close {
+        position: absolute; top: 14px; right: 14px; z-index: 2;
+        width: 30px; height: 30px; border-radius: 50%;
+        border: 1px solid var(--line); background: rgba(255, 253, 248, 0.94); color: var(--ink);
+        cursor: pointer; display: grid; place-items: center;
+        box-shadow: 0 3px 10px rgba(59, 45, 32, 0.2);
+      }
+      .map-card-close:hover { border-color: var(--accent); color: var(--accent); }
+      .map-card-close svg { width: 12px; height: 12px; }
+      .map-hint { color: var(--muted); font-size: 13.5px; margin: 12px 2px 0; }
 
       /* Skills + education */
       .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
@@ -295,17 +393,64 @@
       .fineprint { color: var(--muted); font-size: 13.5px; margin-top: 34px; }
       #copy-note { font-size: 14px; color: var(--accent); font-weight: 600; min-height: 22px; margin-top: 8px; }
 
+      /* Floating music pill — toggles the FKJ track (hidden YouTube embed) */
+      .music-pill {
+        position: fixed; left: 16px; z-index: 30;
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 16px);
+        display: inline-flex; align-items: center; gap: 9px;
+        max-width: calc(100vw - 32px);
+        padding: 10px 16px 10px 13px; border-radius: 999px;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(8px);
+        border: 1.5px solid var(--line);
+        color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700;
+        box-shadow: 0 10px 26px rgba(93, 65, 40, 0.18);
+        cursor: pointer;
+        transition: border-color 0.2s ease, color 0.2s ease;
+      }
+      .music-pill[hidden] { display: none; }
+      .music-pill:hover { border-color: var(--accent); color: var(--accent-deep); }
+      .music-pill svg { width: 17px; height: 17px; flex: none; fill: var(--accent); }
+      .music-pill .music-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .music-eq { display: none; align-items: flex-end; gap: 2.5px; height: 13px; flex: none; }
+      .music-pill.playing .music-eq { display: inline-flex; }
+      .music-eq i { width: 3px; border-radius: 2px; background: var(--accent); height: 35%; animation: eq-bounce 0.9s ease-in-out infinite; }
+      .music-eq i:nth-child(2) { animation-delay: 0.22s; }
+      .music-eq i:nth-child(3) { animation-delay: 0.44s; }
+      .music-eq i:nth-child(4) { animation-delay: 0.11s; }
+      @keyframes eq-bounce { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+      .yt-holder {
+        position: fixed; left: 10px; bottom: 10px; z-index: 1;
+        width: 200px; height: 113px; overflow: hidden;
+        opacity: 0.01; pointer-events: none;
+      }
+      .yt-holder iframe { display: block; border: 0; }
+      /* Until the track is audibly playing, the pill gently pulses so it
+         reads as "tap me" — the first tap is what unmutes it on iOS. */
+      .music-pill.needs-tap { animation: pill-pulse 2.2s ease-in-out infinite; }
+      @keyframes pill-pulse {
+        0%, 100% { box-shadow: 0 10px 26px rgba(93, 65, 40, 0.18), 0 0 0 0 rgba(92, 110, 78, 0.38); }
+        50% { box-shadow: 0 10px 26px rgba(93, 65, 40, 0.18), 0 0 0 10px rgba(92, 110, 78, 0); }
+      }
+
       /* Scroll reveal (only when JS + motion are available; class set by script) */
       html.anim .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
       html.anim .reveal.in { opacity: 1; transform: none; }
 
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .game figure img, .tile img, .tile::after, .linkrow a, .btn, .skill-list span, .travel-drawer, .drawer-overlay { transition: none; }
+        .game figure img, .tile img, .tile::after, .linkrow a, .btn, .skill-list span, .map-card, .map-chip, .tl-card, .tl-card::after { transition: none; }
+        .hero-bg video { display: none; }
+        .hero-bg img { transition: none; }
+        .music-eq i { animation: none; }
+        .music-pill.needs-tap { animation: none; }
       }
       @media (max-width: 760px) {
         .stats { grid-template-columns: 1fr 1fr; }
         .timeline::before { left: 9px; margin-left: 0; }
+        .tl-fill { left: 9px; margin-left: 0; }
+        html.anim .tl-item.reveal, html.anim .tl-item.right.reveal { transform: translateY(20px); }
+        html.anim .tl-item.reveal.in { transform: none; }
         .timeline::after { left: 9px; }
         .tl-item, .tl-item.right { width: 100%; left: 0; padding: 0 0 26px 42px; }
         .tl-item::before, .tl-item.right::before { left: 20px; width: 22px; top: 35px; }
@@ -315,7 +460,7 @@
         }
         .tl-card { padding: 18px 18px 16px; }
         .games, .two-col { grid-template-columns: 1fr; }
-        nav a, nav button.nav-link { padding: 10px 9px; font-size: 14px; }
+        nav a { padding: 10px 9px; font-size: 14px; }
         header.hero { min-height: clamp(540px, 94svh, 720px); }
         .hero-content { padding-top: 90px; padding-bottom: 30px; }
         .hero-bg img { object-position: 58% bottom; }
@@ -333,7 +478,7 @@
         <a href="#projects">Projects</a>
         <a href="#games">Games</a>
         <a href="#content">Content</a>
-        <button class="nav-link" type="button" id="travel-open" aria-haspopup="dialog" aria-controls="travel-drawer">Travel</button>
+        <a href="#travel">Travel</a>
         <a href="#skills">Skills</a>
         <span class="spacer"></span>
         <a class="cta" href="mailto:Clintonthai148@gmail.com">Say hello</a>
@@ -342,19 +487,22 @@
 
     <header class="hero" id="hero">
       <div class="hero-bg" aria-hidden="true">
-        <img class="hero-bg-img" src="img/i1.svg" alt="" />
+        <img class="hero-bg-img" src="assets/p1.svg" alt="" />
+        <video class="hero-bg-video" id="hero-video" muted loop playsinline preload="metadata" poster="assets/p2.svg" tabindex="-1">
+          
+        </video>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="wrap hero-content">
         <p class="hero-roles">Program management · Operations · Analytics</p>
         <h1>Clinton Thai</h1>
         <p class="lede">Operations leader with a creative streak. I have run a <strong>~$25M retail operation</strong> at Uniqlo, led <strong>127 people</strong> at Amazon, done tech art for <strong>two published indie games</strong>, and grown a travel audience of <strong>78K+</strong> as <strong>@chomagotchi</strong>.</p>
-        <p class="hero-where">Houston · Austin · Boston · Remote</p>
+        <p class="hero-where">Houston · Boston · New York City · Remote</p>
         <div class="linkrow">
-          <a href="https://www.linkedin.com/in/clinton-thai" target="_blank" rel="noopener">LinkedIn</a>
-          <a href="https://github.com/clintonthai" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://www.instagram.com/chomagotchi" target="_blank" rel="noopener">Instagram</a>
-          <a href="https://www.tiktok.com/@chomagotchi?_r=1&amp;_t=ZT-9C7Ly2Mggnt" target="_blank" rel="noopener">TikTok</a>
+          <a class="icon-link" href="https://www.linkedin.com/in/clinton-thai" target="_blank" rel="noopener" aria-label="Clinton Thai on LinkedIn" data-tip="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+          <a class="icon-link" href="https://github.com/clintonthai" target="_blank" rel="noopener" aria-label="Clinton Thai on GitHub" data-tip="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+          <a class="icon-link" href="https://www.instagram.com/chomagotchi" target="_blank" rel="noopener" aria-label="@chomagotchi on Instagram" data-tip="Instagram · @chomagotchi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a>
+          <a class="icon-link" href="https://www.tiktok.com/@chomagotchi?_r=1&amp;_t=ZT-9C7Ly2Mggnt" target="_blank" rel="noopener" aria-label="@chomagotchi on TikTok" data-tip="TikTok · @chomagotchi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
           <a href="#games">See the games ↓</a>
         </div>
       </div>
@@ -376,6 +524,7 @@
           <p class="sec-sub reveal">Most recent first — starting with my latest role at Uniqlo, then working back through Läderach, Amazon and Mutated Egg. Technical projects live in their own section below, separate from the job timeline.</p>
 
           <div class="timeline">
+            <span class="tl-fill" id="tl-fill" aria-hidden="true"></span>
             <article class="tl-item is-latest reveal">
               <span class="tl-dot" aria-hidden="true"></span>
               <span class="tl-year">2025</span>
@@ -459,24 +608,24 @@
           <p class="sec-sub reveal">Two published games from my time at UT Austin, where I studied Arts and Entertainment Technologies. On both teams I worked as a tech artist, bridging the art and the build.</p>
           <div class="games">
             <article class="game reveal">
-              <figure><img src="img/i2.svg" alt="Grime Spree key art: a raccoon mascot with a broom in front of the game's metallic title logo" /></figure>
+              <figure><img src="assets/p3.svg" alt="Grime Spree key art: a raccoon mascot with a broom in front of the game's metallic title logo" /></figure>
               <div class="body">
                 <h3>Grime Spree</h3>
                 <p class="meta">Team Raccoon · Tech Artist · UT Austin 2D Game Dev Capstone</p>
                 <p>A fast-paced sweep-em-up dungeon crawler. You play a crime and grime fighting janitor who shoots and cleans through dilapidated sci-fi city buildings infested with dirt and slime monsters. Twin-stick shooting, deep grime.</p>
                 <div class="actions">
-                  <a class="btn primary" href="https://onefin.itch.io/grime-spree" target="_blank" rel="noopener">Play on itch.io</a>
+                  <a class="btn primary" href="https://onefin.itch.io/grime-spree" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.602 2.738 2.738 0 0 1-.463.602 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.793 2.738 2.738 0 0 1-.464-.602zm-2.004 2.59v.002c.795.002 1.5 0 2.373.953.687-.072 1.406-.108 2.125-.107.72 0 1.438.035 2.125.107.873-.953 1.578-.95 2.372-.953.376 0 1.876 0 2.92 2.934l1.123 4.028c.832 2.995-.266 3.068-1.636 3.07-2.03-.075-3.156-1.55-3.156-3.025-1.124.184-2.436.276-3.748.277-1.312 0-2.624-.093-3.748-.277 0 1.475-1.125 2.95-3.156 3.026-1.37-.004-2.468-.077-1.636-3.072l1.122-4.027c1.045-2.934 2.545-2.934 2.92-2.934zM12 12.714c-.002.002-2.14 1.964-2.523 2.662l1.4-.056v1.22c0 .056.56.033 1.123.007.562.026 1.124.05 1.124-.008v-1.22l1.4.055C14.138 14.677 12 12.713 12 12.713z"/></svg>Play on itch.io</a>
                 </div>
               </div>
             </article>
             <article class="game reveal">
-              <figure><img src="img/i3.svg" alt="Year of the Raven key art: Corvus the blackbird under a sky full of floating lanterns" /></figure>
+              <figure><img src="assets/p4.svg" alt="Year of the Raven key art: Corvus the blackbird under a sky full of floating lanterns" /></figure>
               <div class="body">
                 <h3>Year of the Raven</h3>
                 <p class="meta">Blackbird Studio · Tech Artist</p>
                 <p>The Emperor decrees a 13th divine animal will join the Zodiac. You are Corvus, a blackbird shooting your shot at the title. Win over the twelve Zodiac animals by solving their puzzles, use peck and tornado wind powers, and collect stars to build your constellation.</p>
                 <div class="actions">
-                  <a class="btn primary" href="https://jiaxinhuang.itch.io/year-of-the-raven" target="_blank" rel="noopener">Play on itch.io</a>
+                  <a class="btn primary" href="https://jiaxinhuang.itch.io/year-of-the-raven" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.13 1.338C2.08 1.96.02 4.328 0 4.95v1.03c0 1.303 1.22 2.45 2.325 2.45 1.33 0 2.436-1.102 2.436-2.41 0 1.308 1.07 2.41 2.4 2.41 1.328 0 2.362-1.102 2.362-2.41 0 1.308 1.137 2.41 2.466 2.41h.024c1.33 0 2.466-1.102 2.466-2.41 0 1.308 1.034 2.41 2.363 2.41 1.33 0 2.4-1.102 2.4-2.41 0 1.308 1.106 2.41 2.435 2.41C22.78 8.43 24 7.282 24 5.98V4.95c-.02-.62-2.082-2.99-3.13-3.612-3.253-.114-5.508-.134-8.87-.133-3.362 0-7.945.053-8.87.133zm6.376 6.477a2.74 2.74 0 0 1-.468.602c-.5.49-1.19.795-1.947.795a2.786 2.786 0 0 1-1.95-.795c-.182-.178-.32-.37-.446-.59-.127.222-.303.412-.486.59a2.788 2.788 0 0 1-1.95.795c-.092 0-.187-.025-.264-.052-.107 1.113-.152 2.176-.168 2.95v.005l-.006 1.167c.02 2.334-.23 7.564 1.03 8.85 1.952.454 5.545.662 9.15.663 3.605 0 7.198-.21 9.15-.664 1.26-1.284 1.01-6.514 1.03-8.848l-.006-1.167v-.004c-.016-.775-.06-1.838-.168-2.95-.077.026-.172.052-.263.052a2.788 2.788 0 0 1-1.95-.795c-.184-.178-.36-.368-.486-.59-.127.22-.265.412-.447.59a2.786 2.786 0 0 1-1.95.794c-.76 0-1.446-.303-1.948-.793a2.74 2.74 0 0 1-.468-.602 2.738 2.738 0 0 1-.463.602 2.787 2.787 0 0 1-1.95.794h-.16a2.787 2.787 0 0 1-1.95-.793 2.738 2.738 0 0 1-.464-.602zm-2.004 2.59v.002c.795.002 1.5 0 2.373.953.687-.072 1.406-.108 2.125-.107.72 0 1.438.035 2.125.107.873-.953 1.578-.95 2.372-.953.376 0 1.876 0 2.92 2.934l1.123 4.028c.832 2.995-.266 3.068-1.636 3.07-2.03-.075-3.156-1.55-3.156-3.025-1.124.184-2.436.276-3.748.277-1.312 0-2.624-.093-3.748-.277 0 1.475-1.125 2.95-3.156 3.026-1.37-.004-2.468-.077-1.636-3.072l1.122-4.027c1.045-2.934 2.545-2.934 2.92-2.934zM12 12.714c-.002.002-2.14 1.964-2.523 2.662l1.4-.056v1.22c0 .056.56.033 1.123.007.562.026 1.124.05 1.124-.008v-1.22l1.4.055C14.138 14.677 12 12.713 12 12.713z"/></svg>Play on itch.io</a>
                   <a class="btn" href="https://www.yearoftheraven.me/" target="_blank" rel="noopener">Game website</a>
                 </div>
               </div>
@@ -498,42 +647,42 @@
           <p class="feed-label reveal">Latest reels · Instagram</p>
           <div class="reel-grid reveal" style="margin-top: 10px;">
             <a class="tile" href="https://www.instagram.com/reel/Dgqqet2hvny/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Ho Chi Minh City, Vietnam">
-              <img src="img/i4.svg" alt="" loading="lazy" />
+              <img src="assets/p5.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.instagram.com/reel/DgfadPwBnpT/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Vietnam">
-              <img src="img/i5.svg" alt="" loading="lazy" />
+              <img src="assets/p6.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.instagram.com/reel/DgcmpOUhO4P/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Ho Chi Minh City vlog">
-              <img src="img/i6.svg" alt="" loading="lazy" />
+              <img src="assets/p7.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
           </div>
           <p class="feed-label reveal">Latest videos · TikTok</p>
           <div class="reel-grid reveal" style="margin-top: 10px;">
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7717744433776643342" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i7.svg" alt="" loading="lazy" />
+              <img src="assets/p8.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7716712189238824206" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i8.svg" alt="" loading="lazy" />
+              <img src="assets/p9.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7716695641769987341" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i9.svg" alt="" loading="lazy" />
+              <img src="assets/p10.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715888082922392862" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i10.svg" alt="" loading="lazy" />
+              <img src="assets/p11.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715458749678308622" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i11.svg" alt="" loading="lazy" />
+              <img src="assets/p12.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
             <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715456764304493838" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
-              <img src="img/i12.svg" alt="" loading="lazy" />
+              <img src="assets/p13.svg" alt="" loading="lazy" />
               <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
             </a>
           </div>
@@ -563,157 +712,41 @@
           </div>
         </div>
       </section>
+
+      <section id="travel">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">06</span><h2>Places I've been</h2></div>
+          <p class="sec-sub reveal">41 places · 11 countries. Spin the globe — bring a pin front and center, or tap one, to see photos from each stop.</p>
+          <div class="map-chips reveal" role="group" aria-label="Jump to a region">
+            <button class="map-chip" type="button" data-view="world">World</button>
+            <button class="map-chip" type="button" data-view="asia">Asia</button>
+            <button class="map-chip" type="button" data-view="namerica">North America</button>
+            <button class="map-chip" type="button" data-view="caribbean">Caribbean</button>
+          </div>
+          <div class="map-frame reveal" id="map-frame">
+            <div class="globe-stars" aria-hidden="true"></div>
+            <div class="globe-gridbg" aria-hidden="true"></div>
+            <canvas class="globe-canvas" id="globe-canvas" tabindex="0" role="img" aria-label="Rotating digital globe with pins on 41 places Clinton has visited. Drag to spin it; bring a pin to the center, or tap a pin, to see its photos."></canvas>
+            <div class="map-card" id="map-card">
+              <button class="map-card-close" id="map-card-close" type="button" aria-label="Close place card">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 2.2a1 1 0 0 1 1.4 0L8 6.6l4.4-4.4a1 1 0 1 1 1.4 1.4L9.4 8l4.4 4.4a1 1 0 1 1-1.4 1.4L8 9.4l-4.4 4.4a1 1 0 1 1-1.4-1.4L6.6 8 2.2 3.6a1 1 0 0 1 0-1.4z" fill="currentColor"/></svg>
+              </button>
+              <div class="photos" id="map-card-photos"></div>
+              <h3 id="map-card-title"></h3>
+              <p class="sub" id="map-card-sub"></p>
+              <p class="when" id="map-card-when"></p>
+            </div>
+            <div class="map-zoom">
+              <button type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" id="map-zoom-out" aria-label="Zoom out">−</button>
+            </div>
+          </div>
+          <p class="map-hint reveal">Drag to spin · flick it and let it coast · every photo is one of mine, from the trip itself.</p>
+        </div>
+      </section>
     </main>
 
-    <div class="drawer-overlay" id="travel-overlay" aria-hidden="true"></div>
-    <aside class="travel-drawer" id="travel-drawer" role="dialog" aria-modal="true" aria-labelledby="travel-title" aria-hidden="true">
-      <div class="drawer-head">
-        <h2 id="travel-title">Travel</h2>
-        <button class="drawer-close" id="travel-close" type="button" aria-label="Close travel panel">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 2.2a1 1 0 0 1 1.4 0L8 6.6l4.4-4.4a1 1 0 1 1 1.4 1.4L9.4 8l4.4 4.4a1 1 0 1 1-1.4 1.4L8 9.4l-4.4 4.4a1 1 0 1 1-1.4-1.4L6.6 8 2.2 3.6a1 1 0 0 1 0-1.4z" fill="currentColor"/></svg>
-        </button>
-      </div>
-      <p class="drawer-intro">The hobby, plain and simple: I travel. New cities, old streets, night markets and mountain railways, usually with a camera in hand. A few favorite stops so far:</p>
 
-      <div class="travel-country">
-        <h3>Vietnam</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i13.svg" alt="Clinton in a sunflower mirror room in Ho Chi Minh City" loading="lazy" />
-            <figcaption>Ho Chi Minh City</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>China</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i14.svg" alt="Clinton in front of the Temple of Heaven in Beijing" loading="lazy" />
-            <figcaption>Temple of Heaven, Beijing</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i15.svg" alt="The Great Wall of China winding over green hills" loading="lazy" />
-            <figcaption>Great Wall</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i16.svg" alt="The Bund waterfront and Shanghai skyline" loading="lazy" />
-            <figcaption>The Bund, Shanghai</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i17.svg" alt="Qingdao coastline and city view" loading="lazy" />
-            <figcaption>Qingdao</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Japan</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i18.svg" alt="Tokyo street scene" loading="lazy" />
-            <figcaption>Tokyo</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i19.svg" alt="Dotonbori canal and neon signs in Osaka" loading="lazy" />
-            <figcaption>Osaka</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i20.svg" alt="Kamakura street and temple scenery" loading="lazy" />
-            <figcaption>Kamakura</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i21.svg" alt="Owakudani volcanic valley in Hakone" loading="lazy" />
-            <figcaption>Owakudani, Hakone</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i22.svg" alt="Clinton with arms raised in front of Himeji Castle" loading="lazy" />
-            <figcaption>Himeji Castle</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Taiwan</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i23.svg" alt="Jiufen old street in the hills of Taiwan" loading="lazy" />
-            <figcaption>Jiufen</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i24.svg" alt="Shifen railway town in Taiwan" loading="lazy" />
-            <figcaption>Shifen</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i25.svg" alt="Wulai river gorge and greenery in Taiwan" loading="lazy" />
-            <figcaption>Wulai</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i26.svg" alt="Beitou hot spring valley in Taipei" loading="lazy" />
-            <figcaption>Beitou</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>South Korea</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i27.svg" alt="Seoul city scene" loading="lazy" />
-            <figcaption>Seoul</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Canada</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i28.svg" alt="Vancouver waterfront and skyline" loading="lazy" />
-            <figcaption>Vancouver</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Honduras</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i29.svg" alt="Clinton on a deck overlooking the green hills of Roatán, Honduras" loading="lazy" />
-            <figcaption>Roatán</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Belize</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i30.svg" alt="Clinton on the beach in front of the lighthouse at Harvest Caye, Belize" loading="lazy" />
-            <figcaption>Harvest Caye</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>Mexico</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i31.svg" alt="Clinton on the beach in front of a painted shipwreck in Cozumel, Mexico" loading="lazy" />
-            <figcaption>Cozumel</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i32.svg" alt="Clinton outside a wooden cigar shop in Costa Maya, Mexico" loading="lazy" />
-            <figcaption>Costa Maya</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="travel-country">
-        <h3>United States</h3>
-        <div class="travel-grid">
-          <figure class="travel-tile">
-            <img src="img/i33.svg" alt="Bainbridge Island, Washington" loading="lazy" />
-            <figcaption>Bainbridge Island, WA</figcaption>
-          </figure>
-          <figure class="travel-tile">
-            <img src="img/i34.svg" alt="Vashon Island, Washington" loading="lazy" />
-            <figcaption>Vashon Island, WA</figcaption>
-          </figure>
-        </div>
-      </div>
-    </aside>
 
     <footer>
       <div class="wrap">
@@ -729,6 +762,13 @@
         <p class="fineprint">Clinton Thai · Houston, TX · © 2026</p>
       </div>
     </footer>
+
+    <button class="music-pill" id="music-pill" type="button" aria-pressed="false" aria-label="Play FKJ · Different Masks For Different Days" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+      <span class="music-label">FKJ · Different Masks For Different Days</span>
+      <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <div class="yt-holder" aria-hidden="true"><div id="yt-player"></div></div>
 
     <script>
       (function () {
@@ -748,24 +788,618 @@
           }
         });
 
-        /* Travel drawer */
-        var drawer = document.getElementById("travel-drawer");
-        var overlay = document.getElementById("travel-overlay");
-        var openBtn = document.getElementById("travel-open");
-        var closeBtn = document.getElementById("travel-close");
-        function setTravel(open) {
-          drawer.classList.toggle("open", open);
-          overlay.classList.toggle("open", open);
-          drawer.setAttribute("aria-hidden", open ? "false" : "true");
-          document.body.style.overflow = open ? "hidden" : "";
-          if (open) { closeBtn.focus(); } else { openBtn.focus(); }
+        /* Hero video + background music.
+           Scrolling past the top cross-fades the hero photo into the
+           full looping video (and back at the top). The FKJ track plays
+           through an official YouTube embed kept rendered at a small
+           size; it is primed muted on load, and the first tap/click/
+           keypress unmutes and plays it synchronously inside that
+           gesture, which is what iOS requires for audible playback.
+           The floating pill toggles it and pulses until sound is on. */
+        var heroHeader = document.getElementById("hero");
+        var heroVideo = document.getElementById("hero-video");
+        var videoOn = false;
+        function applyHeroVideo(on) {
+          if (on === videoOn) return;
+          videoOn = on;
+          if (heroHeader) heroHeader.classList.toggle("video-on", on);
+          if (!heroVideo) return;
+          if (on) {
+            var pr = heroVideo.play();
+            if (pr && pr.catch) pr.catch(function () {});
+          } else {
+            heroVideo.pause();
+          }
         }
-        openBtn.addEventListener("click", function () { setTravel(true); });
-        closeBtn.addEventListener("click", function () { setTravel(false); });
-        overlay.addEventListener("click", function () { setTravel(false); });
-        document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape" && drawer.classList.contains("open")) setTravel(false);
+        if (heroVideo) {
+          if (reduceMotion) {
+            heroVideo.removeAttribute("autoplay");
+            heroVideo.pause();
+          } else {
+            heroVideo.addEventListener("playing", function () {
+              if (!videoOn) heroVideo.pause();
+            });
+            if ((window.scrollY || window.pageYOffset || 0) > 40) applyHeroVideo(true);
+            else heroVideo.pause();
+          }
+        }
+
+        var pill = document.getElementById("music-pill");
+        var ytPlayer = null, ytReady = false, ytPlaying = false, ytAudible = false, userPaused = false, ytFailed = false;
+        var YT_WATCH_URL = "https://www.youtube.com/watch?v=PQnPqqIMdqg";
+        function refreshPill() {
+          if (!pill) return;
+          var audible = ytPlaying && ytAudible;
+          pill.classList.toggle("playing", audible);
+          pill.classList.toggle("needs-tap", ytReady && !audible && !userPaused);
+          pill.setAttribute("aria-pressed", audible ? "true" : "false");
+          pill.setAttribute("aria-label", (audible ? "Pause" : "Play") + " FKJ · Different Masks For Different Days");
+        }
+        function startAudible() {
+          if (!ytReady || !ytPlayer) return;
+          /* Called synchronously inside tap/click handlers: unmuting and
+             playing in the same task as the gesture is what lets iOS
+             Safari (and in-app webviews) start the track with sound. */
+          try { ytPlayer.unMute(); ytPlayer.setVolume(80); ytPlayer.playVideo(); } catch (e) {}
+        }
+        function attemptMusicStart() {
+          if (!ytReady || !ytPlayer || userPaused) return;
+          if (ytPlaying && ytAudible) return;
+          startAudible();
+        }
+        window.onYouTubeIframeAPIReady = function () {
+          try {
+            ytPlayer = new YT.Player("yt-player", {
+              width: "200",
+              height: "113",
+              videoId: "PQnPqqIMdqg",
+              playerVars: {
+                autoplay: 0, controls: 0, loop: 1, playlist: "PQnPqqIMdqg",
+                playsinline: 1, rel: 0, modestbranding: 1, disablekb: 1
+              },
+              events: {
+                onReady: function () {
+                  ytReady = true;
+                  /* Make sure the embed is allowed to autoplay with sound
+                     once a tap unmutes it; the holder stays rendered
+                     (opacity, never display:none) for the same reason. */
+                  try {
+                    var ifr = ytPlayer.getIframe();
+                    if (ifr) ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+                  } catch (e) {}
+                  if (pill) pill.hidden = false;
+                  /* Prime the media pipeline muted — muted playback is
+                     allowed without a gesture, so the track is already
+                     running when the first tap unmutes it. */
+                  try { ytPlayer.mute(); ytPlayer.playVideo(); } catch (e) {}
+                  refreshPill();
+                },
+                onStateChange: function (e) {
+                  if (e.data === YT.PlayerState.PLAYING) {
+                    ytPlaying = true;
+                    try { ytAudible = !ytPlayer.isMuted(); } catch (err) { ytAudible = false; }
+                  } else if (e.data === YT.PlayerState.PAUSED) {
+                    ytPlaying = false;
+                  } else if (e.data === YT.PlayerState.ENDED) {
+                    try { ytPlayer.playVideo(); } catch (err) {}
+                  }
+                  refreshPill();
+                },
+                onError: function () {
+                  ytFailed = true;
+                  if (pill) pill.hidden = false;
+                  refreshPill();
+                }
+              }
+            });
+          } catch (e) {
+            ytFailed = true;
+            if (pill) pill.hidden = false;
+          }
+        };
+        var ytTag = document.createElement("script");
+        ytTag.src = "https://www.youtube.com/iframe_api";
+        ytTag.onerror = function () {
+          ytFailed = true;
+          if (pill) pill.hidden = false;
+        };
+        document.head.appendChild(ytTag);
+        /* If the API is blocked or too slow, the pill still appears and
+           opens FKJ's official upload instead of doing nothing. */
+        setTimeout(function () {
+          if (!ytReady && pill) { ytFailed = true; pill.hidden = false; }
+        }, 7000);
+
+        if (pill) {
+          pill.addEventListener("click", function () {
+            if (ytFailed || !ytReady || !ytPlayer) {
+              window.open(YT_WATCH_URL, "_blank", "noopener");
+              return;
+            }
+            if (ytPlaying && ytAudible) {
+              userPaused = true;
+              try { ytPlayer.pauseVideo(); } catch (e) {}
+            } else {
+              userPaused = false;
+              startAudible();
+            }
+            refreshPill();
+          });
+        }
+        ["pointerdown", "touchend", "click", "keydown"].forEach(function (evt) {
+          document.addEventListener(evt, attemptMusicStart, { passive: true });
         });
+        window.addEventListener("scroll", function () {
+          if (!reduceMotion) {
+            applyHeroVideo((window.scrollY || window.pageYOffset || 0) > 40);
+          }
+          attemptMusicStart();
+        }, { passive: true });
+
+        /* Travel globe — a digital orthographic globe drawn on a canvas.
+           Drag to spin it (with momentum); it also turns and tilts as the
+           section scrolls through the viewport, over starfield and grid
+           layers that drift at different rates (parallax). Bringing a pin
+           near the center, or near the pointer, highlights it and pops its
+           photo card; tapping a pin flies the globe to center it, and the
+           region chips fly it around too. Coastlines are the same data as
+           the old flat map, converted to lon/lat and re-projected live. */
+        var PLACES = [{"n": "Temple of Heaven", "s": "Beijing · China", "x": 823.4, "y": 139.2, "d": "Dec 2026", "ph": ["beijing.jpg"]}, {"n": "Great Wall of China", "s": "Beijing · China", "x": 823.8, "y": 137.7, "d": "Dec 2026", "ph": ["great-wall.jpg"]}, {"n": "Shanghai Disneyland", "s": "Shanghai · China", "x": 837.9, "y": 163.5, "d": "Dec 2026", "ph": ["shanghai-disneyland.jpg"]}, {"n": "The Bund & Shanghai", "s": "Shanghai · China", "x": 837.5, "y": 163.2, "d": "Nov 2026", "ph": ["shanghai-c.jpg", "shanghai-a.jpg", "shanghai-b.jpg"]}, {"n": "Qingdao", "s": "China", "x": 834.4, "y": 149.8, "d": "Oct 2026", "ph": ["qingdao-b.jpg", "qingdao-a.jpg"]}, {"n": "Tokyo", "s": "Japan", "x": 888.1, "y": 150.9, "d": "Nov 2026", "ph": ["tokyo-a.jpg", "tokyo-b.jpg"]}, {"n": "Kamakura", "s": "Japan", "x": 887.6, "y": 151.9, "d": "Nov 2026", "ph": ["kamakura.jpg"]}, {"n": "Owakudani, Hakone", "s": "Hakone · Japan", "x": 886.2, "y": 152.1, "d": "Nov 2026", "ph": ["hakone.jpg"]}, {"n": "Himeji Castle", "s": "Himeji · Japan", "x": 874.1, "y": 153.2, "d": "Nov 2026", "ph": ["himeji.jpg"]}, {"n": "Fushimi Inari", "s": "Kyoto · Japan", "x": 877.1, "y": 152.9, "d": "Nov 2026", "ph": ["kyoto.jpg"]}, {"n": "Dotonbori & Shinsekai", "s": "Osaka · Japan", "x": 876.4, "y": 153.7, "d": "Nov 2026", "ph": ["osaka.jpg"]}, {"n": "Seoul", "s": "South Korea", "x": 852.7, "y": 145.6, "d": "Oct 2026", "ph": ["seoul-a.jpg", "seoul-b.jpg"]}, {"n": "Ho Chi Minh City", "s": "Vietnam", "x": 796.4, "y": 220.1, "d": "Oct 2026", "ph": ["hcmc-a.jpg", "hcmc-b.jpg", "hcmc-c.jpg"]}, {"n": "Taipei 101", "s": "Taipei · Taiwan", "x": 837.7, "y": 180.5, "d": "Jun 2026", "ph": ["taipei101.jpg"]}, {"n": "Jiufen", "s": "New Taipei · Taiwan", "x": 838.5, "y": 180.3, "d": "Jun 2026", "ph": ["jiufen.jpg"]}, {"n": "Wulai", "s": "New Taipei · Taiwan", "x": 837.6, "y": 180.9, "d": "Jun 2026", "ph": ["wulai-a.jpg", "wulai-b.jpg"]}, {"n": "Shifen Old Street", "s": "New Taipei · Taiwan", "x": 838.3, "y": 180.4, "d": "May 2026", "ph": ["shifen.jpg"]}, {"n": "Beitou Hot Springs", "s": "Taipei · Taiwan", "x": 837.5, "y": 180.2, "d": "May 2026", "ph": ["beitou.jpg"]}, {"n": "Vancouver", "s": "Canada", "x": 158.0, "y": 113.1, "d": "Apr 2026", "ph": ["vancouver.jpg"]}, {"n": "Vashon Island", "s": "Vashon, WA · United States", "x": 159.8, "y": 118.2, "d": "Aug 2026", "ph": ["vashon.jpg"]}, {"n": "Bainbridge Island", "s": "Bainbridge Island, WA · United States", "x": 159.7, "y": 117.7, "d": "Jun 2026", "ph": ["bainbridge.jpg"]}, {"n": "Portland Japanese Garden", "s": "Portland, OR · United States", "x": 159.1, "y": 123.6, "d": "Oct 2025", "ph": ["portland.jpg"]}, {"n": "Lower Manhattan", "s": "New York, NY · United States", "x": 294.4, "y": 136.9, "d": "Jul 2025", "ph": ["statue-liberty.jpg", "nyc-oculus.jpg"]}, {"n": "DUMBO & Brooklyn", "s": "Brooklyn, NY · United States", "x": 294.5, "y": 136.9, "d": "Jan 2025", "ph": ["dumbo.jpg"]}, {"n": "Boston", "s": "Boston, MA · United States", "x": 302.6, "y": 132.4, "d": "Sep 2024", "ph": ["boston-a.jpg", "boston-b.jpg"]}, {"n": "Royal Arch Trail", "s": "Boulder, CO · United States", "x": 207.5, "y": 138.9, "d": "Aug 2024", "ph": ["royal-arch.jpg"]}, {"n": "Lost Lake Trail", "s": "Nederland, CO · United States", "x": 206.7, "y": 139.0, "d": "Aug 2024", "ph": ["lost-lake.jpg"]}, {"n": "Chief Mountain", "s": "Idaho Springs, CO · United States", "x": 206.9, "y": 139.8, "d": "Aug 2024", "ph": ["chief-mountain.jpg"]}, {"n": "Meow Wolf Convergence Station", "s": "Denver, CO · United States", "x": 208.3, "y": 139.6, "d": "Aug 2024", "ph": ["denver-meowwolf.jpg"]}, {"n": "Meow Wolf Grapevine", "s": "Grapevine, TX · United States", "x": 230.4, "y": 158.4, "d": "Jan 2025", "ph": ["grapevine.jpg"]}, {"n": "Houston", "s": "Houston, TX · United States", "x": 235.1, "y": 167.3, "d": "Mar 2025", "ph": ["houston-rodeo.jpg", "houston-colorfactory.jpg", "houston-meowwolf.jpg"]}, {"n": "Vietnamese Buddhist Center", "s": "Sugar Land, TX · United States", "x": 234.5, "y": 167.8, "d": "Jan 2025", "ph": ["houston-buddhist.jpg"]}, {"n": "Texas Renaissance Festival", "s": "Todd Mission, TX · United States", "x": 233.8, "y": 165.9, "d": "Nov 2024", "ph": ["renfest-b.jpg", "renfest-a.jpg"]}, {"n": "Walt Disney World", "s": "Orlando, FL · United States", "x": 273.4, "y": 171.2, "d": "Jul 2022", "ph": ["disney-b.jpg", "disney-a.jpg"]}, {"n": "Tobacco Bay", "s": "St. George's · Bermuda", "x": 320.3, "y": 160.0, "d": "Jul 2022", "ph": ["bermuda.jpg"]}, {"n": "Cozumel", "s": "Mexico", "x": 258.5, "y": 193.0, "d": "Mar 2025", "ph": ["cozumel.jpg"]}, {"n": "Costa Maya", "s": "Mahahual · Mexico", "x": 256.4, "y": 198.0, "d": "Mar 2025", "ph": ["costa-maya.jpg"]}, {"n": "Roatán", "s": "Honduras", "x": 259.6, "y": 204.6, "d": "Mar 2025", "ph": ["roatan.jpg"]}, {"n": "Harvest Caye", "s": "Belize", "x": 254.5, "y": 204.2, "d": "Mar 2025", "ph": ["harvest-caye.jpg"]}, {"n": "Cái Tổ Chim", "s": "Ho Chi Minh City · Vietnam", "x": 796.4, "y": 220.0, "d": "Sep 2026", "ph": ["hcmc-caitochim-a.jpg", "hcmc-caitochim-b.jpg"]}, {"n": "Seattle", "s": "United States", "x": 160.2, "y": 117.8, "d": "Feb 2026", "ph": ["seattle-lumen.jpg"]}];
+        PLACES.forEach(function (p) {
+          p.lon = p.x / 1000 * 360 - 180;
+          p.lat = 90 - p.y / 500 * 180;
+        });
+        var COAST = [[178.1,-17.5,178.4,-17.4,178.7,-17.6,178.6,-18.1,177.9,-18.3,177.4,-18.2,177.3,-17.7,177.7,-17.4,178.1,-17.5],[39.2,-4.7,38.7,-5.9,38.8,-6.5,39.5,-6.8,39.2,-7.7,39.2,-8.5,39.5,-9.1,40.0,-10.1,40.3,-10.3,40.5,-10.8,40.4,-11.8,40.6,-12.6,40.6,-14.2,40.8,-14.7,40.5,-15.4,40.1,-16.1,39.5,-16.7,38.5,-17.1,37.4,-17.6,36.3,-18.6,35.9,-18.8,35.2,-19.5,34.8,-19.8,34.7,-20.5,35.2,-21.2,35.4,-21.9,35.5,-23.1,35.4,-23.5,35.5,-24.1,35.0,-24.5,34.2,-24.8,33.0,-25.3,32.6,-25.7,32.7,-26.1,32.8,-26.7,32.6,-27.5,32.5,-28.3,32.2,-28.8,31.5,-29.3,30.9,-29.9,30.6,-30.4,30.1,-31.1,28.9,-32.2,28.2,-32.8,27.5,-33.2,26.4,-33.6,25.9,-33.7,25.2,-33.8,24.7,-34.0,23.6,-33.8,23.0,-33.9,22.6,-33.9,21.5,-34.3,20.7,-34.4,20.1,-34.8,19.6,-34.8,19.2,-34.5,18.9,-34.5,18.4,-34.0,18.3,-33.3,17.9,-32.6,18.3,-32.4,18.2,-31.7,17.6,-30.7,17.1,-29.9,16.3,-28.6,15.6,-27.8,15.2,-27.1,15.0,-26.1,14.8,-25.4,14.4,-23.9,14.4,-22.6,14.3,-22.1,13.9,-21.7,13.4,-20.9,12.8,-19.7,12.6,-19.0,11.8,-18.1,11.7,-17.3,11.6,-16.7,11.8,-15.8,12.1,-14.9,12.2,-14.4,12.5,-13.5,12.7,-13.1,13.3,-12.5,13.6,-12.0,13.8,-11.3,13.7,-10.7,13.4,-10.4,13.1,-9.8,12.9,-9.2,13.2,-8.6,12.9,-7.6,12.7,-6.9,12.2,-6.3,12.2,-5.8,11.9,-5.0,11.1,-4.0,10.1,-3.0,9.4,-2.2,8.8,-1.1,8.8,-0.8,9.0,-0.5,9.3,0.3,9.5,1.0,9.6,2.3,9.8,3.1,9.4,3.7,9.0,3.9,8.7,4.4,7.5,4.4,7.1,4.5,6.7,4.2,5.9,4.2,5.4,4.9,5.0,5.6,4.3,6.3,3.6,6.3,2.7,6.3,1.9,6.2,1.0,5.9,-0.5,5.3,-1.1,5.0,-2.0,4.7,-2.8,5.0,-3.3,5.0,-4.0,5.2,-4.6,5.2,-5.8,5.0,-6.5,4.7,-7.5,4.4,-8.0,4.4,-9.0,4.8,-9.9,5.6,-10.8,6.2,-11.4,6.8,-11.7,6.9,-12.4,7.3,-13.0,7.8,-13.1,8.2,-13.2,8.9,-13.7,9.5,-14.1,9.9,-14.6,10.2,-14.7,10.7,-15.1,11.1,-15.7,11.4,-16.1,11.5,-16.3,11.8,-16.6,12.2,-16.8,13.1,-16.7,13.6,-17.1,14.4,-17.6,14.7,-17.2,14.9,-16.7,15.6,-16.5,16.1,-16.6,16.7,-16.3,17.2,-16.2,18.1,-16.3,19.1,-16.4,19.6,-16.3,20.1,-16.5,20.6,-17.1,21.0,-17.0,21.4,-17.0,21.9,-16.6,22.1,-16.3,22.7,-16.3,23.0,-16.0,23.7,-15.4,24.4,-15.1,24.5,-14.8,25.1,-14.8,25.6,-14.4,26.2,-13.8,26.6,-13.1,27.6,-12.6,28.0,-11.7,28.2,-10.9,28.8,-10.4,29.1,-9.6,29.9,-9.8,31.2,-9.4,32.0,-9.3,32.6,-8.6,33.2,-7.7,33.7,-6.9,34.1,-6.2,35.1,-5.9,35.7,-5.2,35.7,-4.6,35.3,-3.6,35.4,-2.6,35.2,-2.2,35.2,-1.2,35.7,-0.1,35.9,0.5,36.3,1.5,36.6,3.2,36.8,4.8,36.9,5.3,36.7,6.3,37.1,7.3,37.1,7.7,36.9,8.4,36.9,9.5,37.4,10.2,37.2,10.2,36.7,11.0,37.1,10.6,36.4,10.6,36.0,10.9,35.7,10.8,34.8,10.2,34.3,10.3,33.8,10.9,33.8,11.1,33.3,11.5,33.1,12.7,32.8,13.1,32.9,13.9,32.7,15.2,32.3,15.7,31.4,16.6,31.2,18.0,30.8,19.1,30.3,19.6,30.5,20.1,31.0,19.8,31.8,20.1,32.3,20.8,32.7,21.5,32.8,22.9,32.7,23.2,32.2,23.6,32.2,23.9,32.0,24.9,31.9,25.2,31.6,26.5,31.6,27.5,31.3,28.4,31.0,28.9,30.9,29.7,31.2,30.1,31.5,31.0,31.6,31.7,31.4,32.0,30.9,32.2,31.2,33.0,31.0,33.8,31.0,34.3,31.2,34.6,31.5,34.7,32.1,35.0,32.8,35.1,33.1,35.5,33.9,36.0,34.6,35.9,35.4,36.1,35.8,35.8,36.3,36.1,36.6,35.6,36.6,34.7,36.8,34.0,36.2,32.5,36.1,31.7,36.6,30.6,36.7,30.4,36.3,29.7,36.1,28.7,36.7,27.6,36.6,27.0,37.7,26.3,38.2,26.8,39.0,26.2,39.5,27.3,40.4,28.8,40.5,29.2,41.2,31.1,41.1,32.4,41.7,33.5,42.0,35.2,42.0,36.9,41.3,38.3,40.9,39.5,41.1,40.4,41.0,41.5,41.5,41.7,42.0,41.4,42.7,40.9,43.0,40.3,43.1,40.0,43.5,38.7,44.3,37.5,44.6,36.7,45.3,37.4,45.4,38.2,46.2,37.7,46.6,39.1,47.1,38.2,47.1,37.4,47.0,36.8,46.7,35.8,46.7,35.0,46.3,35.0,45.7,35.5,45.4,36.5,45.5,36.3,45.1,35.2,44.9,33.9,44.4,33.3,44.6,33.6,45.0,32.4,45.3,33.6,45.9,33.3,46.1,31.8,46.3,31.7,46.7,30.7,46.6,30.4,46.0,29.6,45.3,29.1,44.8,28.8,44.9,28.5,43.7,28.0,43.3,27.7,42.6,28.0,42.0,28.1,41.6,29.0,41.3,28.8,41.0,27.6,41.0,27.2,40.7,26.4,40.1,26.0,40.6,25.5,40.9,24.9,40.9,23.7,40.7,24.4,40.1,23.9,40.0,23.3,40.0,22.8,40.5,22.6,40.2,22.9,39.7,23.4,39.2,23.0,39.0,23.5,38.5,24.0,38.2,24.0,37.7,23.1,37.9,23.4,37.4,22.8,37.3,23.1,36.4,22.5,36.4,21.7,36.8,21.3,37.7,21.1,38.3,20.7,38.8,20.2,39.3,20.2,39.6,19.9,39.9,19.4,40.2,19.3,40.7,19.4,41.4,19.5,41.7,18.9,42.3,18.4,42.5,17.5,42.8,16.9,43.2,16.0,43.5,15.2,44.2,14.9,44.7,14.9,45.1,14.3,45.3,14.0,44.8,13.6,45.1,13.7,45.5,13.1,45.7,12.3,45.4,12.4,44.9,12.3,44.6,12.6,44.1,13.5,43.6,14.0,42.8,15.2,41.9,15.9,42.0,16.2,41.7,15.9,41.5,16.8,41.2,17.5,40.9,18.4,40.4,18.3,39.8,17.7,40.3,16.9,40.4,16.5,39.8,17.2,39.4,17.1,38.9,16.6,38.8,16.1,38.0,15.7,37.9,15.9,38.7,16.1,39.0,15.7,39.5,15.4,40.0,15.0,40.2,14.7,40.6,14.1,40.8,13.6,41.2,12.9,41.3,12.1,41.7,11.2,42.4,10.5,42.9,10.2,43.9,9.7,44.0,8.9,44.4,8.4,44.2,7.8,43.8,7.5,43.7,6.5,43.1,4.6,43.4,3.1,43.1,3.0,42.5,3.0,41.9,2.1,41.2,0.8,41.0,0.7,40.7,0.1,40.1,-0.3,39.3,0.1,38.7,-0.5,38.3,-0.7,37.7,-1.4,37.4,-2.2,36.7,-3.4,36.6,-4.4,36.7,-5.0,36.3,-5.4,36.0,-5.9,36.0,-6.2,36.4,-6.5,36.9,-7.5,37.1,-7.8,36.8,-8.4,37.0,-8.9,36.9,-8.7,37.7,-8.9,38.3,-9.3,38.4,-9.5,38.7,-9.4,39.4,-9.0,39.7,-9.0,40.2,-8.8,40.8,-8.8,41.2,-9.0,41.5,-9.0,41.9,-9.0,42.6,-9.4,43.0,-8.0,43.7,-6.8,43.6,-5.4,43.6,-4.4,43.4,-3.5,43.5,-1.9,43.4,-1.4,44.0,-1.2,46.0,-2.2,47.1,-3.0,47.6,-4.5,48.0,-4.6,48.7,-3.3,48.9,-1.6,48.6,-1.9,49.8,-1.0,49.4,1.3,50.1,1.7,50.9,2.5,51.2,3.3,51.3,3.8,51.6,4.7,53.1,6.1,53.5,6.9,53.5,7.9,53.7,8.8,54.0,8.6,54.4,8.5,55.0,8.1,55.5,8.1,56.6,8.5,57.1,9.4,57.2,9.8,57.5,10.6,57.7,10.5,57.2,10.3,56.9,10.4,56.6,10.9,56.4,10.7,56.1,10.4,56.2,9.6,55.5,9.9,55.0,9.9,54.6,10.9,54.4,10.9,54.0,12.0,54.2,12.5,54.5,13.6,54.1,14.1,53.7,14.8,54.0,16.4,54.5,17.6,54.9,18.6,54.7,19.7,54.4,19.9,54.9,21.3,55.2,21.1,56.0,21.1,56.8,21.6,57.4,22.5,57.7,23.3,57.0,24.1,57.0,24.3,57.8,24.4,58.4,24.0,58.2,23.4,58.6,23.3,59.2,24.6,59.5,25.8,59.6,27.0,59.4,28.0,59.5,29.1,60.0,28.1,60.5,26.2,60.4,24.5,60.0,22.9,59.8,22.3,60.4,21.3,60.7,21.5,61.7,21.1,62.6,21.5,63.2,22.4,63.8,24.7,64.9,25.4,65.1,25.3,65.5,23.9,66.0,22.2,65.7,21.2,65.0,21.4,64.4,19.8,63.6,17.9,62.7,17.1,61.3,17.8,60.6,18.8,60.1,17.9,59.0,16.8,58.7,16.5,57.0,15.9,56.1,14.7,56.2,14.1,55.4,13.0,55.4,12.6,56.3,11.8,57.5,11.0,58.9,10.4,59.5,8.4,58.3,7.1,58.1,5.7,58.6,5.3,59.7,5.0,62.0,5.9,62.6,8.6,63.5,10.5,64.5,12.3,65.9,14.8,67.8,16.5,68.6,19.2,69.8,21.4,70.3,23.0,70.2,24.6,71.0,26.4,71.0,28.2,71.2,31.3,70.5,30.0,70.2,31.1,69.6,32.1,69.9,33.8,69.3,36.5,69.0,40.3,67.9,41.1,67.5,41.1,66.8,40.0,66.3,38.4,66.0,33.9,66.7,33.2,66.6,34.8,65.9,34.9,65.4,35.0,64.4,36.2,64.1,37.0,63.9,37.2,64.3,36.5,64.8,37.2,65.2,39.6,64.5,40.4,64.8,39.8,65.5,42.1,66.5,43.0,66.4,44.0,66.1,44.5,66.7,43.7,67.4,44.2,68.0,43.5,68.6,46.3,68.3,46.8,67.7,45.5,67.6,45.6,67.0,46.3,66.7,47.9,66.9,48.1,67.5,50.2,68.0,53.7,68.9,54.5,68.8,53.5,68.2,54.7,68.1,55.4,68.4,57.3,68.5,58.8,68.9,59.9,68.3,61.1,68.9,60.0,69.5,60.6,69.8,63.5,69.6,64.9,69.2,68.5,68.1,69.2,68.6,68.1,69.2,66.9,69.4,67.2,69.9,66.7,70.7,68.5,71.9,69.2,72.8,69.9,73.0,72.6,72.8,72.8,72.2,71.9,71.4,72.5,71.1,72.8,70.4,72.6,69.0,73.7,68.4,73.2,67.8,71.3,66.3,72.4,66.2,72.8,66.5,73.9,66.8,74.2,67.3,75.1,67.8,74.5,68.3,75.0,69.0,73.8,69.1,73.6,69.6,74.4,70.6,73.1,71.5,74.9,72.1,74.7,72.8,75.2,72.9,75.7,72.3,75.3,71.4,76.4,71.1,75.9,71.9,77.6,72.3,79.7,72.3,81.5,71.7,80.6,72.6,80.5,73.7,82.3,73.8,84.7,73.8,86.8,73.9,86.0,74.4,87.2,75.1,88.3,75.1,90.3,75.6,92.9,75.8,93.2,76.0,95.9,76.1,96.7,75.9,98.9,76.5,100.8,76.4,101.1,76.9,102.0,77.3,104.4,77.7,106.1,77.4,104.7,77.1,107.0,77.0,107.2,76.5,108.1,76.7,111.1,76.7,113.3,76.2,114.1,75.9,113.9,75.3,112.8,75.0,110.2,74.5,109.4,74.2,110.6,74.1,112.1,73.8,113.0,74.0,113.5,73.3,114.0,73.6,115.6,73.8,118.8,73.6,119.0,73.1,123.2,73.0,123.3,73.7,125.4,73.5,127.0,73.5,128.6,73.0,129.1,72.4,128.4,72.0,129.7,71.2,131.3,70.8,132.3,71.8,133.8,71.4,135.6,71.6,137.5,71.4,138.2,71.6,139.9,71.5,139.1,72.4,140.5,72.9,149.5,72.2,150.3,71.6,153.0,70.8,157.0,71.0,159.0,70.9,159.8,70.5,159.7,69.7,161.0,69.4,162.3,69.7,164.1,69.7,165.9,69.5,167.8,69.6,169.6,68.7,170.8,69.0,170.0,69.7,170.5,70.1,173.6,69.8,175.7,69.9,178.6,69.4,-180.0,69.0,-177.6,68.2,-174.9,67.2,-175.0,66.6,-174.3,66.3,-174.6,67.1,-171.9,66.9,-169.9,66.0,-170.9,65.6,-172.5,65.4,-172.5,64.5,-172.9,64.3,-173.9,64.3,-174.6,64.6,-176.0,64.9,-176.2,65.3,-177.2,65.5,-178.3,65.4,-178.9,65.7,-178.7,66.1,-179.9,65.9,-179.4,65.4,-180.0,65.0,180.0,65.0,178.7,64.5,177.4,64.6,178.3,64.1,178.9,63.3,179.4,63.0,179.5,62.6,179.2,62.3,177.4,62.5,174.6,61.8,173.7,61.7,172.2,60.9,170.7,60.3,170.3,59.9,168.9,60.6,166.3,59.8,165.9,60.2,164.9,59.7,163.5,59.9,163.2,59.2,162.0,58.2,162.0,57.9,163.2,57.6,163.0,56.2,162.1,56.1,161.7,55.3,162.1,54.9,160.4,54.4,160.0,53.2,158.5,53.0,158.2,51.9,156.8,51.0,156.4,51.7,156.0,53.2,155.4,55.4,155.9,56.8,156.7,57.3,156.8,57.8,158.4,58.1,160.2,59.3,161.9,60.3,163.7,61.1,164.5,62.6,163.3,62.5,162.6,61.6,160.1,60.6,159.3,61.8,156.7,61.4,154.2,59.8,155.1,59.1,152.8,58.9,151.3,58.8,151.3,59.5,149.8,59.7,148.5,59.1,145.5,59.3,142.2,59.0,139.0,57.1,135.1,54.7,136.7,54.6,137.2,54.0,138.2,53.7,138.8,54.3,139.9,54.2,141.3,53.1,141.4,52.2,140.6,51.2,140.5,50.0,140.1,48.5,138.6,47.0,138.2,46.3,136.9,45.1,135.5,44.0,134.9,43.4,133.5,42.8,132.9,42.8,132.3,43.3,130.9,42.6,130.8,42.2,130.4,42.3,130.0,41.9,129.7,41.6,129.7,40.9,129.2,40.7,128.6,40.2,128.0,40.0,127.5,39.7,127.5,39.3,127.8,39.1,128.3,38.6,129.2,37.4,129.5,36.8,129.5,35.6,129.1,35.1,128.2,34.9,127.4,34.5,126.5,34.4,126.4,34.9,126.5,35.7,126.1,36.7,126.9,36.9,126.2,37.8,125.7,37.9,125.3,37.7,125.0,37.9,124.7,38.1,125.0,38.6,125.4,39.4,124.7,39.7,124.3,39.9,122.9,39.6,122.1,39.2,121.1,38.9,121.6,39.3,121.4,39.7,122.2,40.4,121.6,40.9,120.8,40.6,119.6,39.9,119.0,39.2,118.0,39.2,117.5,38.7,118.0,38.1,118.9,37.9,118.9,37.4,119.7,37.2,120.8,37.9,121.7,37.5,122.4,37.4,122.5,36.9,121.1,36.6,120.6,36.1,119.7,35.6,119.2,34.9,120.2,34.3,120.6,33.4,121.2,32.5,121.9,31.7,121.9,31.0,121.2,30.7,121.5,30.1,122.1,29.8,121.9,29.0,121.7,28.2,121.1,28.2,120.4,27.0,119.6,25.7,118.7,24.6,117.3,23.6,115.9,22.8,114.8,22.7,114.2,22.2,113.8,22.5,113.3,22.1,111.9,21.6,110.8,21.4,110.4,20.3,109.9,20.3,109.6,21.0,109.9,21.4,108.5,21.7,108.0,21.6,106.7,20.7,105.9,19.8,105.7,19.0,106.4,18.0,107.4,16.7,108.3,16.1,108.9,15.3,109.3,13.4,109.2,11.7,108.4,11.0,107.2,10.4,106.4,9.5,105.2,8.6,104.8,9.3,105.1,9.9,104.3,10.5,103.5,10.6,103.1,11.2,102.6,12.2,101.7,12.6,100.8,12.6,101.0,13.4,100.1,13.4,100.0,12.3,99.5,10.8,99.1,10.0,99.2,9.3,99.9,9.2,100.3,8.3,100.5,7.4,101.0,6.8,101.6,6.7,102.1,6.2,102.4,6.1,103.0,5.5,103.4,4.9,103.4,4.2,103.3,3.7,103.4,3.4,103.5,2.8,103.9,2.5,104.3,1.6,104.2,1.3,103.5,1.2,102.6,2.0,101.4,2.8,101.3,3.3,100.7,3.9,100.5,4.8,100.2,5.3,100.3,6.0,100.1,6.5,99.7,6.8,99.5,7.3,99.0,7.9,98.5,8.4,98.4,7.8,98.1,8.4,98.2,9.0,98.6,9.9,98.5,10.7,98.7,11.4,98.4,12.0,98.5,13.1,98.1,13.6,97.8,14.8,97.6,16.1,97.2,16.9,96.5,16.4,95.4,15.7,94.8,15.8,94.2,16.0,94.5,17.3,94.3,18.2,93.5,19.4,93.7,19.7,93.1,19.9,92.4,20.7,92.1,21.2,92.0,21.7,91.8,22.2,91.4,22.8,90.5,22.8,90.6,22.4,90.3,21.9,89.9,22.0,89.4,22.0,89.0,22.1,88.9,21.7,88.2,21.7,87.0,21.5,87.0,20.7,86.5,20.2,85.1,19.5,84.0,18.3,83.2,17.7,82.2,17.0,82.2,16.6,81.7,16.3,80.8,15.9,80.3,15.9,80.0,15.1,80.2,13.8,80.3,13.0,79.8,12.1,79.8,10.4,79.3,10.3,78.9,9.5,79.2,9.2,78.3,8.9,77.9,8.2,77.5,8.0,76.6,8.9,76.1,10.3,75.7,11.3,75.4,11.8,74.9,12.7,74.6,14.0,74.4,14.6,73.5,16.0,73.1,17.9,72.8,19.2,72.8,20.4,72.6,21.3,71.2,20.8,70.5,20.9,69.2,22.1,69.7,22.5,69.3,22.9,68.2,23.7,67.4,23.9,67.1,24.7,66.4,25.4,64.5,25.2,62.9,25.2,61.5,25.1,59.6,25.4,58.5,25.6,57.4,25.7,57.0,27.0,56.5,27.1,55.7,27.0,54.7,26.5,53.5,26.8,52.5,27.6,51.5,27.9,50.9,28.8,50.1,30.1,49.6,30.0,48.9,30.3,48.6,29.9,48.0,30.0,48.2,29.5,48.4,28.5,48.8,27.7,49.3,27.5,49.5,27.1,50.1,26.7,50.2,26.3,50.1,26.0,50.3,25.6,50.5,25.3,50.7,25.0,50.8,25.5,51.0,26.0,51.3,26.1,51.6,25.8,51.6,25.2,51.4,24.6,51.6,24.2,52.6,24.2,53.4,24.2,54.0,24.1,54.7,24.8,55.4,25.5,56.1,26.1,56.4,26.4,56.4,25.9,56.4,24.9,56.8,24.2,57.4,23.9,58.1,23.8,58.7,23.6,59.2,23.0,59.4,22.6,59.8,22.5,59.4,21.7,59.3,21.4,58.9,21.1,58.5,20.4,58.0,20.5,57.8,20.2,57.7,19.7,57.8,19.1,57.2,18.9,56.6,18.6,56.5,18.1,55.7,17.9,55.3,17.6,55.3,17.2,54.8,17.0,54.3,17.0,53.6,16.7,53.1,16.7,52.4,16.4,52.2,15.9,52.2,15.6,51.2,15.2,49.6,14.7,48.7,14.0,48.2,13.9,47.3,13.6,46.7,13.4,45.9,13.4,45.4,13.0,45.0,12.7,44.5,12.7,44.2,12.6,43.5,12.6,43.2,13.2,43.2,13.8,43.1,14.1,42.9,14.8,42.6,15.2,42.7,15.7,42.8,16.3,42.7,16.8,42.3,17.1,42.3,17.5,41.8,17.8,41.2,18.7,40.9,19.5,40.2,20.2,39.8,20.3,39.1,21.3,39.0,22.0,39.1,22.6,38.5,23.7,38.0,24.1,37.5,24.3,37.2,24.9,36.9,25.6,36.6,25.8,36.3,26.6,35.6,27.4,35.1,28.1,34.6,28.0,34.8,28.6,35.0,29.3,34.6,29.1,34.4,28.3,34.2,27.8,33.9,27.6,33.6,28.0,33.1,28.4,32.4,29.8,32.7,28.7,33.3,27.7,34.1,26.1,34.5,25.6,34.8,25.0,35.7,23.9,35.5,23.1,36.7,22.2,37.2,21.0,37.1,19.8,37.5,18.6,37.9,18.4,38.4,18.0,39.0,16.8,39.3,15.9,39.8,15.4,41.2,14.5,41.7,13.9,42.3,13.4,42.6,13.0,43.1,12.7,43.3,12.4,43.3,12.0,42.7,11.7,43.1,11.4,43.5,11.3,43.7,10.9,44.1,10.4,44.6,10.4,45.5,10.7,46.7,10.8,47.5,11.1,48.0,11.2,48.4,11.4,49.0,11.4,49.7,11.6,50.3,11.7,50.7,12.0,51.1,12.0,51.0,11.2,51.0,10.7,50.8,10.3,50.5,9.2,50.1,8.1,49.5,6.8,48.6,5.3,47.7,4.2,46.5,2.8,45.6,2.1,44.1,1.0,43.1,0.3,42.0,-0.9,41.8,-1.4,41.6,-1.7,40.9,-2.1,40.6,-2.5,40.2,-2.6,40.1,-3.3,39.8,-3.7,39.6,-4.4,39.2,-4.7],[48.9,38.3,49.2,37.6,50.1,37.4,50.8,36.9,52.3,36.7,53.8,37.0,53.7,37.9,53.9,39.0,53.1,39.3,53.4,40.0,52.7,40.0,52.9,40.9,53.9,40.6,54.7,41.0,54.0,41.5,53.7,42.1,52.9,41.9,52.8,41.1,52.5,41.8,52.7,42.4,52.5,42.8,51.3,43.1,50.9,44.0,50.3,44.3,50.3,44.6,51.3,44.5,51.3,45.3,52.2,45.4,53.0,45.3,53.2,46.2,53.0,46.8,52.1,46.8,51.2,47.1,50.0,46.6,49.1,46.4,48.6,45.8,47.7,45.6,46.7,44.6,47.6,43.7,47.5,43.0,48.6,41.8,49.1,41.3,49.6,40.6,50.1,40.5,50.4,40.2,49.6,40.2,49.4,39.4,49.2,39.1,48.9,38.8,48.9,38.3],[-141.0,69.7,-139.1,69.5,-137.6,69.0,-136.5,68.9,-135.6,69.3,-134.4,69.6,-132.9,69.5,-131.4,69.9,-129.8,70.2,-129.1,69.8,-128.4,70.0,-128.1,70.5,-127.4,70.4,-125.7,69.5,-124.4,70.2,-124.3,69.4,-123.0,69.6,-122.7,69.8,-121.5,69.8,-120.0,69.4,-117.6,69.0,-116.2,68.8,-115.2,68.9,-113.9,68.4,-115.3,67.9,-113.5,67.7,-110.8,67.8,-109.9,68.0,-108.9,67.4,-107.8,67.9,-108.8,68.3,-108.2,68.7,-107.0,68.7,-106.2,68.8,-105.3,68.5,-104.3,68.0,-103.2,68.1,-101.4,67.6,-99.9,67.8,-98.5,67.8,-98.6,68.4,-97.7,68.6,-96.1,68.3,-96.1,67.3,-95.5,68.1,-94.7,68.1,-94.2,69.1,-95.3,69.7,-96.5,70.1,-96.4,71.2,-95.2,71.9,-93.9,71.7,-92.9,71.3,-91.5,70.2,-92.4,69.7,-90.5,69.5,-90.5,68.5,-89.2,69.3,-88.0,68.6,-88.3,67.9,-87.3,67.2,-86.3,67.9,-85.6,68.8,-85.5,69.9,-84.1,69.8,-82.6,69.7,-81.3,69.2,-81.2,68.7,-82.0,68.1,-81.3,67.6,-81.4,67.1,-83.3,66.4,-84.7,66.2,-85.8,66.6,-86.1,66.1,-87.0,65.2,-87.3,64.8,-88.5,64.1,-89.9,64.0,-90.7,63.6,-90.8,63.0,-91.9,62.8,-93.2,62.0,-94.2,60.9,-94.6,60.1,-94.7,58.9,-93.2,58.8,-92.8,57.9,-92.3,57.1,-90.9,57.3,-89.0,56.8,-88.1,56.5,-87.3,56.0,-86.1,55.7,-85.0,55.3,-83.4,55.3,-82.3,55.2,-82.4,54.3,-82.1,53.3,-81.4,52.2,-79.9,51.2,-79.1,51.5,-78.6,52.6,-79.1,54.1,-79.8,54.7,-78.2,55.2,-77.1,55.8,-76.5,56.5,-76.6,57.2,-77.3,58.1,-78.5,58.8,-77.3,59.9,-77.8,60.8,-78.1,62.3,-77.4,62.6,-75.7,62.3,-74.7,62.2,-73.8,62.5,-72.9,62.1,-71.7,61.5,-71.4,61.1,-69.6,61.1,-69.6,60.2,-69.3,59.0,-68.4,58.8,-67.6,58.2,-66.2,58.8,-65.2,59.9,-64.6,60.3,-63.8,59.4,-62.5,58.2,-61.4,57.0,-61.8,56.3,-60.5,55.8,-59.6,55.2,-58.0,54.9,-57.3,54.6,-57.0,53.8,-56.2,53.6,-55.8,53.3,-55.7,52.2,-56.4,51.8,-57.1,51.4,-58.8,51.0,-60.0,50.3,-61.7,50.1,-63.9,50.3,-65.4,50.3,-66.4,50.2,-67.2,49.5,-68.5,49.1,-69.9,47.7,-71.1,46.8,-70.3,47.0,-68.7,48.3,-66.6,49.1,-65.1,49.2,-64.2,48.7,-65.1,48.1,-64.8,47.0,-64.5,46.2,-63.2,45.8,-61.5,45.9,-60.5,47.0,-60.4,46.3,-59.8,45.9,-61.1,45.3,-63.3,44.7,-64.3,44.3,-65.4,43.6,-66.1,43.6,-66.2,44.5,-64.4,45.3,-66.0,45.3,-67.1,45.1,-67.0,44.8,-68.0,44.3,-69.0,44.0,-70.1,43.7,-70.6,43.1,-70.8,42.3,-70.5,41.8,-70.1,41.8,-70.2,42.2,-69.9,41.9,-70.6,41.5,-71.1,41.5,-71.9,41.3,-72.3,41.3,-72.9,41.2,-73.7,40.9,-72.3,41.1,-71.9,40.9,-73.3,40.6,-74.0,40.6,-74.3,40.5,-73.9,40.4,-74.2,39.7,-74.9,39.0,-75.5,39.5,-75.3,39.0,-75.1,38.4,-75.4,38.0,-75.9,37.2,-75.7,37.9,-76.2,38.3,-76.4,39.1,-76.5,38.7,-76.3,38.1,-77.0,38.2,-76.3,37.9,-76.2,37.0,-75.9,36.5,-75.7,35.6,-76.4,34.8,-77.4,34.5,-78.0,33.9,-78.6,33.9,-79.1,33.5,-79.2,33.2,-80.3,32.5,-80.9,32.0,-81.3,31.4,-81.5,30.7,-81.3,30.0,-81.0,29.2,-80.5,28.5,-80.5,28.0,-80.1,26.9,-80.1,26.2,-80.1,25.8,-80.4,25.2,-80.7,25.1,-81.2,25.2,-81.3,25.6,-81.7,25.9,-82.2,26.7,-82.7,27.5,-82.9,27.9,-82.7,28.5,-82.9,29.1,-83.7,30.0,-84.1,30.1,-85.1,29.6,-85.8,30.2,-86.4,30.4,-87.5,30.3,-88.4,30.4,-89.2,30.3,-89.6,30.2,-89.4,29.9,-89.4,29.5,-89.8,29.3,-90.1,29.1,-90.9,29.2,-91.6,29.7,-92.5,29.6,-93.2,29.8,-93.9,29.7,-94.7,29.5,-95.6,28.7,-96.6,28.3,-97.1,27.8,-97.4,27.4,-97.4,26.7,-97.3,26.2,-97.1,25.9,-97.5,25.0,-97.7,24.3,-97.8,22.9,-97.9,22.4,-97.7,21.9,-97.4,21.4,-97.2,20.6,-96.5,19.9,-96.3,19.3,-95.9,18.8,-94.8,18.6,-94.4,18.1,-93.6,18.4,-92.8,18.5,-92.1,18.7,-91.4,18.9,-90.8,19.3,-90.5,19.9,-90.5,20.7,-90.3,21.0,-89.6,21.3,-88.6,21.5,-87.7,21.5,-87.0,21.5,-86.8,20.8,-87.4,20.3,-87.6,19.7,-87.6,19.0,-87.8,18.3,-88.1,18.5,-88.1,18.1,-88.3,17.6,-88.3,17.1,-88.3,16.5,-88.6,16.3,-88.9,15.9,-88.6,15.7,-88.2,15.7,-87.9,15.9,-87.5,15.8,-86.9,15.8,-86.4,15.8,-86.1,15.9,-85.7,15.9,-85.2,15.9,-84.5,15.8,-84.1,15.7,-83.8,15.4,-83.4,15.3,-83.2,15.0,-83.3,14.7,-83.2,14.3,-83.4,14.0,-83.5,13.6,-83.6,13.1,-83.5,12.4,-83.7,11.9,-83.7,11.6,-83.7,10.9,-83.4,10.4,-83.0,10.0,-82.5,9.6,-82.2,9.2,-81.8,9.0,-81.4,8.8,-81.0,8.9,-80.5,9.1,-79.9,9.3,-79.6,9.6,-79.0,9.5,-78.5,9.4,-78.0,9.3,-77.7,9.0,-77.4,8.7,-76.8,8.6,-76.1,9.3,-75.7,9.4,-75.7,9.8,-75.5,10.6,-74.9,11.1,-74.3,11.1,-73.4,11.2,-72.6,11.7,-72.3,12.0,-71.7,12.4,-71.1,12.1,-71.3,11.8,-72.0,11.4,-71.6,11.0,-71.6,10.4,-72.1,9.9,-71.7,9.1,-71.3,9.1,-71.0,9.9,-71.4,10.2,-71.4,11.0,-70.2,11.4,-70.3,11.8,-69.9,12.2,-69.6,11.4,-68.9,11.4,-68.2,10.9,-68.2,10.5,-67.3,10.5,-66.2,10.7,-65.7,10.2,-64.9,10.1,-64.3,10.4,-63.1,10.7,-61.9,10.7,-62.7,10.4,-62.4,9.9,-61.6,9.9,-60.8,9.4,-60.7,8.6,-60.2,8.6,-59.8,8.4,-59.1,8.0,-58.5,7.3,-58.5,6.8,-58.1,6.8,-57.5,6.3,-57.1,6.0,-55.9,5.8,-55.0,6.0,-54.0,5.8,-53.6,5.7,-52.9,5.4,-51.8,4.6,-51.7,4.1,-51.3,4.2,-51.1,3.6,-50.5,1.9,-50.0,1.7,-49.9,1.0,-50.7,0.2,-50.4,-0.1,-48.6,-0.3,-48.6,-1.2,-47.8,-0.6,-46.6,-0.9,-44.9,-1.5,-44.4,-2.1,-44.6,-2.7,-43.4,-2.4,-41.5,-2.9,-40.0,-2.9,-38.5,-3.7,-37.2,-4.8,-36.5,-5.1,-35.6,-5.1,-35.2,-5.5,-34.9,-6.7,-34.7,-7.3,-35.1,-9.0,-35.6,-9.6,-37.0,-11.1,-37.7,-12.2,-38.4,-13.0,-39.0,-13.8,-38.9,-15.7,-39.2,-17.2,-39.3,-17.9,-39.6,-18.3,-39.7,-19.6,-40.8,-20.9,-40.9,-21.9,-41.8,-22.4,-42.0,-23.0,-43.1,-23.0,-44.6,-23.4,-45.4,-23.8,-46.5,-24.1,-47.7,-24.9,-48.5,-25.9,-48.6,-26.6,-48.5,-27.2,-48.7,-28.2,-48.9,-28.7,-49.6,-29.2,-50.7,-31.0,-51.6,-31.8,-52.3,-32.3,-52.7,-33.2,-53.4,-33.8,-53.8,-34.4,-54.9,-35.0,-55.7,-34.7,-56.2,-34.8,-57.1,-34.4,-57.8,-34.5,-58.4,-33.9,-58.5,-34.4,-57.2,-35.3,-57.3,-36.0,-56.7,-36.4,-56.8,-36.9,-57.7,-38.2,-59.2,-38.7,-61.2,-38.9,-62.4,-38.8,-62.1,-39.4,-62.3,-40.2,-62.1,-40.7,-62.7,-41.0,-63.8,-41.2,-64.7,-40.8,-65.1,-41.1,-65.0,-42.0,-64.3,-42.4,-63.8,-42.0,-63.5,-42.6,-64.4,-42.9,-65.2,-43.5,-65.3,-44.5,-65.6,-45.0,-66.5,-45.0,-67.3,-45.5,-67.6,-46.3,-66.6,-47.0,-65.6,-47.2,-66.0,-48.1,-67.2,-48.7,-67.8,-49.9,-68.7,-50.3,-69.1,-50.7,-68.8,-51.8,-68.1,-52.3,-68.6,-52.3,-69.4,-52.3,-69.9,-52.5,-70.8,-52.9,-71.0,-53.8,-71.4,-53.9,-72.5,-53.5,-73.7,-52.8,-75.0,-52.3,-75.3,-51.6,-75.0,-51.0,-75.5,-50.4,-75.6,-48.7,-75.2,-47.7,-74.1,-46.9,-75.6,-46.7,-74.7,-45.8,-74.3,-44.1,-73.2,-44.5,-72.7,-42.4,-73.4,-42.1,-73.7,-43.4,-74.3,-43.2,-74.0,-41.8,-73.7,-40.0,-73.2,-39.3,-73.5,-38.3,-73.6,-37.2,-73.2,-37.1,-72.5,-35.5,-71.9,-33.9,-71.4,-32.4,-71.7,-30.9,-71.4,-30.1,-71.5,-28.9,-70.9,-27.6,-70.7,-25.7,-70.4,-23.6,-70.1,-21.4,-70.2,-19.8,-70.4,-18.4,-71.4,-17.8,-71.5,-17.4,-73.4,-16.3,-75.2,-15.3,-76.0,-14.7,-76.4,-13.8,-76.2,-13.5,-77.1,-12.2,-78.1,-10.4,-79.0,-8.4,-79.5,-7.9,-79.8,-7.2,-80.5,-6.6,-81.3,-6.1,-80.9,-5.7,-81.4,-4.8,-81.1,-4.0,-80.3,-3.4,-79.8,-2.7,-80.0,-2.2,-80.4,-2.7,-81.0,-2.2,-80.7,-2.0,-80.9,-1.0,-80.6,-0.9,-80.4,-0.3,-80.0,0.4,-80.1,0.8,-79.5,1.0,-78.8,1.4,-79.0,1.7,-78.6,1.8,-78.7,2.3,-78.4,2.6,-77.9,2.7,-77.5,3.3,-77.1,3.9,-77.5,4.1,-77.3,4.7,-77.5,5.6,-77.5,6.7,-77.9,7.2,-78.2,7.5,-78.4,8.1,-78.6,8.7,-79.1,9.0,-79.6,8.9,-79.8,8.6,-80.2,8.3,-80.5,8.1,-80.0,7.6,-80.3,7.4,-80.9,7.2,-81.1,7.8,-81.5,7.7,-81.7,8.1,-82.1,8.2,-82.4,8.3,-82.8,8.3,-83.5,8.5,-83.6,9.0,-83.9,9.3,-84.3,9.5,-84.6,9.6,-84.7,9.9,-85.0,10.1,-84.9,9.8,-85.1,9.5,-85.4,9.8,-85.8,10.2,-85.6,10.8,-85.9,10.9,-86.0,11.4,-86.5,11.8,-86.8,12.1,-87.2,12.5,-87.7,12.9,-87.3,13.0,-87.5,13.3,-87.8,13.4,-87.9,13.1,-88.5,13.2,-89.2,13.5,-89.8,13.5,-90.1,13.8,-90.6,13.9,-91.2,13.9,-91.7,14.1,-92.2,14.5,-93.3,15.6,-93.9,15.9,-94.7,16.2,-95.3,16.1,-96.0,15.8,-96.6,15.7,-97.3,15.9,-98.0,16.1,-99.0,16.6,-99.7,16.7,-100.8,17.2,-101.7,17.6,-101.9,17.9,-102.5,18.0,-103.5,18.3,-103.9,18.8,-105.0,19.3,-105.5,19.9,-105.7,20.4,-105.4,20.5,-105.5,20.8,-105.3,21.1,-105.6,21.9,-105.7,22.3,-106.0,22.8,-106.9,23.8,-107.9,24.6,-108.4,25.2,-109.3,25.6,-109.3,26.5,-109.8,26.7,-110.4,27.2,-110.6,27.9,-111.2,27.9,-111.7,28.5,-112.2,28.9,-112.3,29.3,-112.8,30.0,-113.1,30.8,-113.1,31.2,-113.9,31.6,-114.2,31.5,-114.8,31.8,-114.9,31.4,-114.8,30.9,-114.7,30.2,-114.3,29.7,-113.6,29.1,-113.4,28.8,-113.1,28.4,-112.8,27.8,-112.5,27.5,-112.2,27.2,-111.6,26.7,-111.3,25.7,-111.0,25.3,-110.7,24.8,-110.7,24.3,-110.2,24.3,-109.8,23.8,-109.4,23.4,-109.8,22.8,-110.3,23.4,-111.0,24.0,-111.7,24.5,-112.2,24.7,-112.1,25.5,-112.3,26.0,-112.8,26.3,-113.5,26.8,-113.8,26.9,-114.5,27.1,-115.1,27.7,-114.6,27.8,-114.2,28.1,-114.2,28.5,-114.9,29.3,-115.5,29.6,-115.9,30.2,-116.2,30.9,-116.7,31.6,-117.1,32.5,-117.3,33.0,-117.9,33.6,-118.4,33.7,-118.5,34.0,-119.1,34.1,-119.4,34.3,-120.4,34.5,-120.7,35.2,-121.7,36.2,-122.5,37.5,-122.9,38.1,-123.7,39.0,-123.9,39.8,-124.4,40.3,-124.2,41.1,-124.2,42.0,-124.5,42.8,-124.1,43.7,-124.0,44.6,-123.9,45.5,-124.1,46.9,-124.4,47.7,-124.7,48.2,-123.1,48.0,-122.6,47.1,-122.3,47.4,-122.5,48.2,-122.8,49.0,-124.9,50.0,-125.6,50.4,-127.4,50.8,-128.0,51.7,-127.8,52.3,-129.1,52.7,-129.3,53.6,-130.5,54.3,-130.5,54.8,-131.1,55.2,-132.0,55.5,-132.3,56.4,-133.5,57.2,-134.1,58.1,-135.0,58.2,-136.6,58.2,-137.8,58.5,-139.9,59.5,-140.8,59.7,-142.6,60.1,-144.0,60.0,-145.9,60.4,-147.1,60.9,-148.2,60.7,-148.0,60.0,-148.6,59.9,-149.7,59.7,-150.6,59.4,-151.7,59.1,-151.8,59.8,-151.4,60.7,-150.3,61.0,-150.6,61.3,-151.9,60.7,-152.6,60.0,-154.0,59.4,-153.3,58.9,-154.2,58.1,-155.3,57.7,-156.3,57.4,-156.6,57.0,-158.1,56.4,-158.4,56.0,-159.6,55.6,-160.3,55.7,-161.2,55.4,-162.3,55.0,-163.1,54.7,-164.8,54.4,-163.8,55.0,-162.9,55.3,-161.8,55.9,-160.6,56.0,-160.1,56.4,-158.7,57.0,-157.7,57.6,-157.5,58.3,-157.0,58.9,-158.2,58.6,-158.5,58.8,-159.0,58.4,-159.7,58.9,-160.0,58.6,-160.3,59.1,-161.4,58.7,-162.0,58.7,-162.0,59.3,-161.9,59.6,-162.5,60.0,-163.8,59.8,-164.7,60.3,-165.3,60.5,-165.3,61.1,-166.1,61.5,-165.7,62.1,-164.9,62.6,-164.6,63.1,-163.8,63.2,-163.1,63.1,-162.3,63.5,-161.5,63.5,-160.8,63.8,-161.0,64.2,-161.5,64.4,-160.8,64.8,-161.4,64.8,-162.5,64.5,-162.8,64.3,-163.5,64.5,-165.0,64.4,-166.4,64.7,-166.9,65.1,-168.1,65.7,-166.7,66.1,-164.5,66.6,-163.7,66.6,-163.8,66.1,-161.7,66.1,-162.5,66.7,-163.7,67.1,-164.4,67.6,-165.4,68.0,-166.8,68.4,-166.2,68.9,-164.4,68.9,-163.2,69.4,-162.9,69.8,-161.9,70.3,-160.9,70.5,-159.0,70.9,-158.1,70.8,-156.6,71.4,-155.1,71.1,-154.3,70.7,-153.9,70.9,-152.2,70.8,-150.7,70.4,-149.7,70.5,-147.6,70.2,-145.7,70.1,-144.9,70.0,-143.6,70.2,-142.1,69.8,-141.0,69.7],[-84.0,62.5,-83.2,62.9,-81.9,62.9,-83.1,62.2,-83.8,62.2,-84.0,62.5],[-79.8,72.8,-80.9,73.3,-80.8,73.7,-80.4,73.8,-78.0,73.7,-76.4,73.1,-76.2,72.8,-77.3,72.9,-78.4,72.9,-79.5,72.8,-79.8,72.8],[-80.3,62.1,-79.9,62.4,-79.5,62.4,-79.7,61.6,-80.1,61.7,-80.4,62.0,-80.3,62.1],[-93.6,75.0,-94.1,74.6,-95.6,74.7,-96.8,74.9,-96.3,75.4,-94.9,75.6,-94.0,75.3,-93.6,75.0],[-93.9,77.5,-94.3,77.5,-96.2,77.5,-96.4,77.8,-94.4,77.8,-93.7,77.7,-93.9,77.5],[-96.8,78.8,-95.5,78.4,-95.8,78.0,-97.3,77.8,-98.1,78.1,-98.6,78.4,-98.6,78.9,-97.3,78.8,-96.8,78.8],[-88.2,74.4,-89.7,74.5,-92.4,74.8,-92.8,75.4,-92.9,75.9,-93.9,76.3,-96.0,76.4,-97.1,76.8,-96.7,77.1,-94.7,77.1,-93.6,76.8,-91.6,76.8,-90.8,76.5,-91.0,76.1,-89.8,75.9,-89.2,75.6,-87.8,75.6,-86.4,75.5,-84.8,75.7,-82.8,75.8,-81.1,75.7,-80.1,75.3,-79.8,74.9,-80.5,74.7,-81.9,74.4,-83.2,74.6,-86.1,74.4,-88.2,74.4],[-111.3,78.2,-109.8,78.0,-110.2,77.7,-112.1,77.4,-113.5,77.7,-112.7,78.0,-111.3,78.2],[-111.0,78.8,-109.7,78.6,-110.9,78.4,-112.5,78.4,-111.5,78.8,-111.0,78.8],[-55.6,51.3,-56.1,50.7,-56.8,49.8,-56.2,50.1,-55.5,49.9,-55.8,49.6,-54.9,49.3,-54.5,49.6,-53.5,49.2,-53.8,48.5,-53.1,48.7,-53.0,48.2,-52.6,47.5,-53.1,46.7,-53.5,46.6,-54.2,46.8,-54.0,47.6,-54.3,47.7,-55.4,46.9,-56.0,46.9,-55.3,47.4,-56.3,47.6,-57.3,47.6,-59.3,47.6,-59.4,47.9,-58.8,48.2,-59.2,48.5,-58.4,49.1,-57.3,50.7,-56.7,51.3,-55.9,51.6,-55.4,51.6,-55.6,51.3],[-83.9,65.1,-82.8,64.8,-81.6,64.4,-81.5,64.0,-80.8,64.0,-80.1,63.7,-81.0,63.4,-82.5,63.6,-83.1,64.1,-84.1,63.6,-85.5,63.0,-85.9,63.6,-87.2,63.5,-86.4,64.0,-86.2,64.8,-85.9,65.7,-85.2,65.7,-85.0,65.2,-84.5,65.4,-83.9,65.1],[-78.8,72.4,-77.8,72.8,-75.6,72.3,-74.2,71.8,-74.1,71.3,-72.3,71.6,-71.2,70.9,-68.8,70.5,-67.9,70.1,-67.0,69.2,-68.8,68.7,-66.5,68.1,-64.9,67.9,-63.4,66.9,-61.8,66.9,-62.2,66.2,-63.9,65.0,-65.2,65.4,-66.7,66.4,-68.0,66.3,-68.1,65.7,-67.1,65.1,-65.7,64.7,-65.3,64.4,-64.7,63.4,-65.0,62.7,-66.3,62.9,-68.8,63.8,-67.4,62.9,-66.3,62.3,-66.2,61.9,-68.9,62.3,-71.0,62.9,-72.3,63.4,-71.9,63.7,-73.4,64.2,-74.8,64.7,-77.7,64.2,-78.6,64.6,-77.9,65.3,-76.0,65.3,-73.9,65.4,-74.3,65.8,-73.9,66.3,-72.6,67.3,-72.9,67.7,-73.3,68.1,-74.8,68.5,-76.9,68.9,-76.2,69.2,-77.3,69.8,-78.2,69.8,-78.9,70.2,-79.5,69.9,-81.3,69.7,-85.0,69.9,-87.0,70.3,-88.7,70.4,-89.5,70.8,-88.5,71.2,-89.9,71.2,-90.2,72.3,-89.4,73.1,-88.4,73.5,-85.8,73.8,-86.5,73.2,-85.8,72.5,-84.9,73.3,-82.3,73.8,-80.6,72.7,-80.7,72.1,-78.8,72.4],[-94.5,74.1,-92.4,74.1,-90.5,73.9,-92.0,73.0,-93.2,72.8,-94.3,72.0,-95.4,72.1,-96.0,72.9,-96.0,73.4,-95.5,73.9,-94.5,74.1],[-122.9,76.1,-121.1,76.9,-119.1,77.5,-117.6,77.5,-116.2,77.7,-116.4,76.9,-117.1,76.5,-118.0,76.5,-119.9,76.1,-121.5,75.9,-122.9,76.1],[-132.7,54.0,-131.8,54.1,-132.0,53.0,-131.2,52.2,-131.6,52.2,-132.2,52.6,-132.6,53.1,-133.1,53.4,-133.2,53.9,-133.2,54.2,-132.7,54.0],[-105.5,79.3,-103.5,79.2,-100.8,78.8,-100.0,78.3,-99.7,77.9,-101.3,78.0,-103.0,78.3,-105.2,78.4,-104.2,78.7,-105.4,78.9,-105.5,79.3],[-123.5,48.5,-124.0,48.4,-125.6,48.8,-126.0,49.2,-126.9,49.5,-127.0,49.8,-128.1,50.0,-128.4,50.5,-127.3,50.5,-126.7,50.4,-125.7,50.3,-125.4,49.9,-124.9,49.5,-123.9,49.1,-123.5,48.5],[-121.5,74.4,-120.1,74.2,-117.5,74.2,-116.6,73.9,-115.5,73.5,-116.8,73.2,-119.2,72.5,-120.5,71.8,-120.5,71.4,-123.1,70.9,-123.6,71.4,-125.9,71.9,-125.5,72.3,-124.8,73.0,-123.9,73.7,-124.9,74.3,-121.5,74.4],[-107.8,75.9,-106.9,76.0,-105.9,76.0,-105.7,75.5,-106.3,75.0,-109.7,74.8,-112.2,74.4,-113.8,74.4,-113.9,74.7,-111.8,75.2,-116.3,75.1,-117.7,75.2,-116.4,76.2,-115.4,76.5,-112.6,76.1,-110.8,75.6,-109.1,75.5,-110.5,76.4,-109.6,76.8,-108.5,76.7,-108.2,76.2,-107.8,75.9],[-106.5,73.1,-105.4,72.7,-104.8,71.7,-104.5,71.0,-102.8,70.5,-101.0,70.0,-101.1,69.6,-102.7,69.5,-102.1,69.1,-102.4,68.8,-104.3,68.9,-105.9,69.2,-107.1,69.1,-109.0,68.8,-111.5,68.6,-113.3,68.5,-113.9,69.0,-115.2,69.3,-116.1,69.2,-117.3,69.9,-116.7,70.1,-115.1,70.2,-113.7,70.2,-112.4,70.4,-114.3,70.6,-116.5,70.5,-117.9,70.5,-118.4,70.9,-116.1,71.3,-117.6,71.3,-119.4,71.6,-118.5,72.3,-117.9,72.7,-115.2,73.3,-114.2,73.1,-114.7,72.6,-112.4,73.0,-111.1,72.5,-109.9,73.0,-109.0,72.6,-108.2,71.6,-107.7,72.1,-108.4,73.1,-107.5,73.2,-106.5,73.1],[-100.4,72.7,-101.6,73.4,-100.4,73.8,-99.2,73.6,-97.4,73.8,-97.1,73.5,-98.1,73.0,-96.6,72.6,-96.7,71.7,-98.4,71.3,-99.3,71.4,-100.0,71.7,-102.5,72.5,-100.4,72.7],[-106.6,73.6,-105.3,73.7,-104.5,73.4,-105.4,72.8,-107.0,73.5,-106.6,73.6],[-98.5,76.7,-97.7,76.2,-97.7,75.7,-98.2,75.0,-99.8,74.9,-100.9,75.1,-100.9,75.6,-102.5,75.6,-102.6,76.3,-101.5,76.3,-100.0,76.6,-98.6,76.6,-98.5,76.7],[-96.0,80.6,-95.3,80.9,-94.3,81.0,-94.8,81.2,-92.4,81.3,-91.1,80.7,-89.5,80.5,-87.8,80.3,-87.0,79.7,-85.8,79.3,-87.2,79.1,-89.0,78.3,-90.8,78.2,-92.9,78.3,-94.0,78.8,-93.9,79.1,-93.1,79.4,-95.0,79.4,-96.1,79.7,-96.7,80.2,-96.0,80.6],[-91.6,81.9,-90.1,82.1,-88.9,82.1,-87.0,82.3,-85.5,82.7,-84.3,82.6,-83.2,82.3,-82.4,82.9,-81.1,83.0,-79.3,83.1,-76.2,83.2,-75.7,83.1,-72.8,83.2,-70.7,83.2,-68.5,83.1,-65.8,83.0,-63.7,82.9,-61.8,82.6,-64.3,81.9,-66.7,81.7,-67.6,81.5,-65.5,81.5,-67.8,80.9,-69.5,80.6,-71.2,79.8,-73.3,79.6,-73.9,79.4,-76.9,79.3,-75.5,79.2,-76.2,79.0,-75.4,78.5,-76.4,78.2,-77.9,77.9,-78.4,77.5,-79.8,77.2,-77.9,77.0,-80.6,76.2,-83.2,76.5,-86.1,76.3,-87.6,76.4,-89.5,76.5,-89.6,77.0,-87.8,77.2,-88.3,77.9,-87.7,78.0,-85.0,77.5,-86.3,78.2,-87.9,78.4,-87.2,78.8,-85.4,79.0,-85.1,79.3,-86.5,79.7,-86.9,80.2,-84.2,80.2,-83.4,80.1,-81.9,80.5,-84.1,80.6,-87.6,80.5,-89.4,80.9,-90.2,81.3,-91.4,81.5,-91.6,81.9],[-75.2,67.4,-75.9,67.1,-77.0,67.1,-77.2,67.6,-76.8,68.1,-75.9,68.3,-75.1,68.0,-75.1,67.6,-75.2,67.4],[-96.3,69.5,-95.7,69.1,-96.3,68.8,-97.6,69.0,-98.4,68.9,-99.8,69.4,-98.9,69.7,-98.2,70.1,-97.2,69.9,-96.6,69.7,-96.3,69.5],[-64.5,49.9,-64.2,50.0,-62.9,49.7,-61.8,49.3,-62.3,49.1,-63.6,49.4,-64.5,49.9],[-64.0,47.1,-63.6,46.5,-62.9,46.4,-62.0,46.4,-62.5,46.0,-62.9,46.0,-64.2,46.4,-64.4,46.7,-64.0,47.1],[-155.4,20.1,-155.1,19.9,-154.8,19.5,-155.2,19.2,-155.6,19.1,-156.0,19.0,-156.1,19.7,-155.8,20.0,-155.4,20.1],[-156.0,20.8,-156.4,20.6,-156.2,20.9,-156.0,20.8],[-158.0,21.7,-157.6,21.3,-158.1,21.3,-158.0,21.7],[-159.4,22.2,-159.5,21.9,-159.8,22.1,-159.4,22.2],[-166.5,60.4,-165.7,60.3,-165.6,59.9,-166.2,59.8,-166.9,59.9,-167.4,60.2,-166.5,60.4],[-153.2,58.0,-152.6,57.9,-152.1,57.6,-153.0,57.1,-154.0,56.7,-154.5,57.0,-154.7,57.5,-153.8,57.8,-153.2,58.0],[-171.7,63.8,-171.1,63.6,-170.5,63.7,-169.7,63.4,-168.7,63.3,-169.5,63.0,-170.3,63.2,-170.7,63.4,-171.5,63.3,-171.8,63.4,-171.7,63.8],[141.0,-2.6,142.7,-3.3,144.6,-3.9,145.3,-4.4,145.8,-4.9,146.0,-5.5,147.6,-6.1,147.9,-6.6,147.0,-6.7,147.2,-7.4,148.1,-8.0,148.7,-9.1,149.3,-9.1,149.3,-9.5,150.0,-9.7,149.7,-9.9,150.8,-10.3,150.7,-10.6,150.0,-10.7,149.8,-10.4,148.9,-10.3,147.9,-10.1,147.1,-9.5,146.6,-8.9,146.1,-8.1,144.8,-7.6,143.9,-7.9,143.3,-8.2,143.4,-9.0,142.6,-9.3,142.1,-9.1,141.0,-9.1,140.1,-8.3,139.1,-8.1,138.9,-8.4,137.6,-8.4,138.0,-7.6,138.7,-7.3,138.4,-6.2,137.9,-5.4,136.0,-4.5,135.2,-4.5,133.7,-3.5,133.4,-4.0,133.0,-4.1,132.8,-3.7,132.8,-3.3,132.0,-2.8,133.1,-2.4,133.8,-2.5,133.7,-2.2,132.2,-2.2,131.8,-1.6,130.9,-1.4,130.5,-0.9,131.9,-0.7,132.4,-0.4,134.0,-0.8,134.1,-1.2,134.4,-2.8,135.5,-3.4,136.3,-2.3,137.4,-1.7,138.3,-1.7,139.2,-2.1,139.9,-2.4,141.0,-2.6],[152.6,-3.7,153.0,-4.0,153.1,-4.5,152.8,-4.8,152.6,-4.2,152.4,-3.8,152.0,-3.5,151.4,-3.0,150.7,-2.7,151.5,-2.8,151.8,-3.0,152.2,-3.2,152.6,-3.7],[151.3,-5.8,150.8,-6.1,150.2,-6.3,149.7,-6.3,148.9,-6.0,148.3,-5.8,148.4,-5.4,149.3,-5.6,149.8,-5.5,150.0,-5.0,150.2,-5.5,150.8,-5.5,151.1,-5.1,151.6,-4.8,151.5,-4.2,152.1,-4.1,152.4,-4.3,152.3,-4.9,152.0,-5.5,151.5,-5.5,151.3,-5.8],[154.8,-5.3,155.1,-5.6,155.6,-6.2,156.0,-6.6,155.6,-6.9,155.2,-6.6,154.7,-5.9,154.5,-5.1,154.8,-5.3],[125.1,-9.4,124.5,-10.2,123.6,-10.4,123.6,-9.9,124.0,-9.3,125.0,-8.9,125.1,-8.6,125.9,-8.4,126.6,-8.4,127.0,-8.3,127.3,-8.4,127.0,-8.7,125.9,-9.1,125.1,-9.4],[134.2,-6.9,134.1,-6.2,134.3,-5.8,134.5,-5.4,134.7,-5.7,134.7,-6.2,134.2,-6.9],[115.5,5.4,116.2,6.2,116.7,6.9,117.1,6.9,117.6,6.4,117.7,6.0,118.3,5.7,119.2,5.4,119.1,5.0,118.4,5.0,118.6,4.5,117.9,4.1,117.3,3.2,118.0,2.3,117.9,1.8,119.0,0.9,117.8,0.8,117.5,0.1,117.5,-0.8,116.6,-1.5,116.5,-2.5,116.1,-4.0,116.0,-3.7,114.9,-4.1,114.5,-3.5,113.8,-3.5,113.3,-3.1,112.1,-3.5,111.7,-3.0,111.1,-3.1,110.2,-3.0,110.1,-1.6,109.6,-1.3,109.1,-0.5,108.9,0.4,109.1,1.3,109.7,2.0,110.4,1.7,111.2,1.8,111.4,2.7,111.8,2.9,113.0,3.1,113.7,3.9,114.2,4.5,114.6,4.9,115.5,5.4],[129.4,-2.8,130.5,-3.1,130.8,-3.9,130.0,-3.5,129.2,-3.3,128.6,-3.4,127.9,-3.4,128.1,-2.8,129.4,-2.8],[126.9,-3.8,126.2,-3.6,126.0,-3.2,127.0,-3.1,127.3,-3.5,126.9,-3.8],[127.9,2.2,128.0,1.6,128.6,1.5,128.7,1.1,128.6,0.3,128.1,0.4,128.0,-0.3,128.4,-0.8,128.1,-0.9,127.7,-0.3,127.4,1.0,127.6,1.8,127.9,2.2],[122.9,0.9,124.1,0.9,125.1,1.7,125.2,1.4,124.5,0.4,123.7,0.3,122.7,0.4,121.1,0.4,120.2,0.3,120.0,-0.5,120.9,-1.4,121.5,-1.0,123.3,-0.6,123.3,-1.1,122.8,-0.9,122.4,-1.5,121.5,-1.9,122.4,-3.2,122.3,-3.5,123.2,-4.7,123.2,-5.3,122.6,-5.6,122.2,-5.3,122.7,-4.5,121.8,-4.9,121.5,-4.6,121.6,-4.2,120.9,-3.6,121.0,-2.6,120.3,-2.9,120.4,-4.1,120.4,-5.5,119.8,-5.7,119.4,-5.4,119.7,-4.5,119.5,-3.5,119.1,-3.5,118.8,-2.8,119.2,-2.2,119.3,-1.4,119.8,0.1,120.0,0.6,120.9,1.3,121.7,1.0,122.9,0.9],[120.3,-10.3,119.0,-9.5,119.9,-9.4,120.4,-9.6,120.8,-10.0,120.3,-10.3],[121.4,-8.5,122.0,-8.5,122.9,-8.1,122.8,-8.6,121.2,-8.9,119.9,-8.8,119.9,-8.5,120.7,-8.2,121.4,-8.5],[118.3,-8.4,118.9,-8.3,119.1,-8.7,118.0,-8.9,117.3,-9.0,116.7,-9.0,117.1,-8.5,117.6,-8.5,117.9,-8.1,118.3,-8.4],[108.5,-6.4,108.6,-6.8,110.6,-6.9,110.8,-6.5,112.6,-6.9,113.0,-7.6,114.5,-7.8,115.7,-8.4,114.6,-8.7,113.5,-8.4,112.6,-8.4,111.5,-8.3,110.6,-8.1,109.4,-7.7,108.7,-7.6,108.3,-7.8,106.5,-7.3,106.3,-6.9,105.4,-6.8,106.1,-5.9,107.3,-5.9,108.1,-6.3,108.5,-6.4],[104.4,-1.1,104.5,-1.8,104.9,-2.3,105.6,-2.4,106.1,-3.1,105.8,-4.3,105.8,-5.9,104.7,-5.9,103.9,-5.0,102.6,-4.2,102.2,-3.6,101.4,-2.8,100.9,-2.1,100.2,-0.6,99.3,0.2,99.0,1.0,98.6,1.8,97.7,2.4,97.2,3.3,96.4,3.9,95.4,5.0,95.3,5.5,95.9,5.4,97.5,5.3,98.4,4.3,99.1,3.6,99.7,3.2,100.7,2.1,101.7,2.1,102.5,1.4,103.1,0.6,103.8,0.1,103.4,-0.7,104.0,-1.0,104.4,-1.1],[-68.6,-52.6,-68.3,-53.1,-67.8,-53.9,-66.5,-54.5,-65.1,-54.7,-65.5,-55.2,-66.5,-55.3,-67.0,-54.9,-67.3,-55.3,-68.1,-55.6,-68.7,-55.6,-69.2,-55.5,-69.9,-55.2,-71.0,-55.0,-72.3,-54.5,-73.3,-54.0,-74.7,-52.8,-73.8,-53.1,-72.4,-53.7,-71.1,-54.1,-70.6,-53.6,-70.3,-52.9,-69.3,-52.5,-68.6,-52.6],[-71.7,18.0,-72.4,18.2,-72.8,18.1,-73.4,18.2,-73.9,18.0,-74.4,18.4,-73.4,18.5,-72.7,18.4,-72.3,18.7,-72.8,19.1,-72.8,19.5,-73.4,19.7,-72.6,19.9,-71.7,19.7,-70.8,19.9,-70.2,19.6,-69.8,19.3,-69.2,19.3,-69.3,19.0,-68.8,19.0,-68.3,18.6,-68.7,18.2,-69.2,18.4,-69.6,18.4,-69.9,18.4,-70.5,18.2,-71.0,18.3,-71.4,17.6,-71.7,18.0],[93.8,81.0,95.9,81.3,97.9,80.7,100.2,79.8,99.9,78.9,97.7,78.8,95.0,79.1,93.3,79.4,92.6,80.1,91.2,80.4,93.8,81.0],[102.9,79.3,105.4,78.7,105.1,78.3,99.4,77.9,101.3,79.2,102.1,79.3,102.9,79.3],[138.8,76.1,141.5,76.1,145.1,75.6,144.3,74.8,140.6,74.8,139.0,74.6,137.0,75.3,137.5,76.0,138.8,76.1],[148.2,75.3,150.7,75.1,149.6,74.7,148.0,74.8,146.1,75.2,146.3,75.5,148.2,75.3],[139.9,73.4,140.8,73.8,142.1,73.9,143.5,73.5,143.6,73.2,142.1,73.2,140.0,73.3,139.9,73.4],[44.9,80.6,46.8,80.8,48.3,80.8,48.5,80.5,49.1,80.7,50.0,80.9,51.5,80.7,51.1,80.5,49.8,80.4,48.9,80.4,47.6,80.0,46.5,80.2,47.1,80.6,44.9,80.6],[53.5,73.8,55.9,74.6,55.6,75.1,57.9,75.6,61.2,76.2,64.5,76.4,66.2,76.8,68.1,76.9,68.9,76.5,68.2,76.2,64.6,75.7,61.6,75.3,58.5,74.3,57.0,73.3,55.4,72.4,55.6,71.5,57.5,70.7,57.0,70.6,53.7,70.8,53.4,71.2,51.6,71.5,51.4,72.0,52.5,72.2,52.5,72.8,54.4,73.6,53.5,73.8],[142.9,53.7,143.2,52.7,143.2,51.8,143.6,50.8,144.6,49.0,143.2,49.3,142.6,47.8,143.5,46.8,143.5,46.2,142.7,46.7,142.1,46.0,141.9,46.8,142.0,47.8,141.9,48.9,142.1,49.6,142.2,50.9,141.6,51.9,141.7,53.3,142.6,53.7,142.2,54.2,142.7,54.4,142.9,53.7],[-79.0,26.8,-78.5,26.9,-77.8,26.9,-78.9,26.4,-79.0,26.8],[-77.8,27.0,-77.0,26.6,-77.2,25.9,-77.3,26.5,-77.8,26.9,-77.8,27.0],[-78.2,25.2,-77.5,24.3,-77.5,23.8,-78.0,24.3,-78.4,24.6,-78.2,25.2],[-61.2,-51.8,-60.0,-51.3,-59.1,-51.5,-58.5,-51.1,-57.7,-51.6,-58.0,-51.9,-59.4,-52.2,-59.8,-51.8,-60.7,-52.3,-61.2,-51.8],[15.2,79.7,15.5,80.0,17.0,80.1,18.3,79.7,21.5,78.9,19.0,78.6,18.5,77.8,17.6,77.7,17.1,76.8,15.9,76.8,13.8,77.4,14.7,77.7,13.2,78.0,11.2,78.9,10.4,79.7,13.2,80.0,13.7,79.7,15.2,79.7],[27.4,80.1,25.9,79.5,23.0,79.4,20.1,79.6,18.5,79.8,17.4,80.3,20.4,80.6,21.9,80.4,22.9,80.6,25.5,80.4,27.4,80.1],[24.7,77.9,22.5,77.4,20.7,77.7,21.4,77.9,20.8,78.3,22.9,78.4,23.3,78.1,24.7,77.9],[-46.8,82.6,-43.4,83.2,-39.9,83.2,-38.6,83.6,-35.1,83.6,-27.1,83.5,-20.8,82.7,-22.7,82.3,-26.5,82.3,-31.9,82.2,-31.4,82.0,-27.9,82.1,-24.8,81.8,-22.9,82.1,-22.1,81.7,-23.2,81.1,-20.6,81.5,-15.8,81.9,-12.8,81.7,-12.2,81.3,-16.3,80.6,-16.8,80.4,-20.1,80.2,-17.7,80.1,-18.9,79.4,-19.7,78.8,-19.7,77.7,-18.5,77.0,-20.1,76.9,-21.7,76.6,-19.8,76.1,-19.6,75.2,-20.7,75.2,-19.4,74.3,-21.6,74.2,-20.4,73.8,-20.8,73.5,-22.2,73.3,-23.6,73.3,-22.3,72.6,-22.3,72.2,-24.3,72.6,-24.8,72.3,-23.4,72.1,-22.1,71.5,-21.7,70.7,-23.5,70.5,-24.3,70.8,-25.6,71.4,-25.2,70.7,-26.4,70.2,-23.7,70.2,-22.4,70.1,-25.0,69.3,-27.8,68.5,-30.7,68.1,-31.8,68.1,-32.8,67.8,-34.2,66.7,-36.4,66.0,-37.0,66.0,-38.4,65.7,-39.8,65.4,-40.7,64.8,-40.7,64.2,-41.2,63.5,-42.8,62.7,-42.4,61.9,-42.9,61.1,-43.4,60.1,-44.8,60.0,-46.3,60.8,-48.3,60.9,-49.2,61.4,-49.9,62.4,-51.6,63.6,-52.1,64.3,-52.3,65.2,-53.7,66.1,-53.3,66.9,-54.0,67.2,-53.0,68.4,-51.5,68.7,-51.1,69.2,-50.9,69.9,-52.0,69.6,-52.6,69.4,-53.5,69.3,-54.7,69.6,-54.8,70.3,-54.4,70.8,-53.4,70.8,-51.4,70.6,-53.1,71.2,-54.0,71.5,-55.0,71.4,-55.8,71.6,-54.7,72.6,-55.3,73.0,-56.1,73.7,-57.3,74.7,-58.6,75.1,-58.6,75.5,-61.3,76.1,-63.4,76.2,-66.1,76.1,-68.5,76.1,-69.7,76.4,-71.4,77.0,-68.8,77.3,-66.8,77.4,-71.0,77.7,-73.3,78.0,-73.2,78.4,-69.4,78.9,-65.7,79.4,-65.3,79.7,-68.0,80.1,-67.1,80.5,-63.7,81.2,-62.2,81.3,-62.6,81.8,-60.3,82.0,-57.2,82.2,-54.1,82.2,-53.0,81.9,-50.4,82.4,-48.0,82.1,-46.6,82.0,-44.5,81.6,-46.9,82.2,-46.8,82.6],[68.9,-48.6,69.6,-48.9,70.5,-49.1,70.3,-49.7,68.8,-49.8,68.7,-49.2,68.9,-48.8,68.9,-48.6],[8.7,42.6,9.4,43.0,9.6,42.2,9.2,41.4,8.8,41.6,8.5,42.3,8.7,42.6],[-66.3,18.5,-65.8,18.4,-65.8,18.0,-66.6,18.0,-67.2,18.0,-67.2,18.4,-66.3,18.5],[-77.6,18.5,-76.9,18.4,-76.4,18.1,-76.9,17.9,-77.2,17.7,-77.8,17.9,-78.3,18.2,-78.2,18.5,-77.8,18.5,-77.6,18.5],[-82.3,23.2,-81.4,23.1,-80.6,23.1,-79.7,22.8,-79.3,22.4,-78.3,22.5,-78.0,22.3,-77.1,21.7,-76.5,21.2,-75.6,21.0,-75.7,20.7,-74.9,20.7,-74.2,20.3,-75.0,19.9,-75.6,19.9,-76.3,19.9,-77.8,19.9,-77.1,20.4,-77.5,20.7,-78.1,20.7,-78.5,21.0,-78.7,21.6,-79.3,21.6,-80.2,21.8,-80.5,22.0,-81.8,22.2,-82.2,22.4,-81.8,22.6,-82.8,22.7,-83.5,22.2,-83.9,22.1,-84.6,21.8,-85.0,21.9,-84.5,22.2,-84.2,22.6,-83.8,22.8,-83.3,23.0,-82.5,23.1,-82.3,23.2],[49.5,-12.5,49.8,-12.9,50.0,-13.6,50.2,-14.8,50.5,-15.2,50.4,-15.7,50.2,-16.0,49.9,-15.4,49.7,-15.7,49.9,-16.5,49.8,-16.9,49.5,-17.1,49.4,-18.0,49.0,-19.1,48.6,-20.5,47.9,-22.4,47.6,-23.8,47.1,-24.9,46.3,-25.2,45.4,-25.6,44.8,-25.3,44.0,-25.0,43.8,-24.4,43.7,-23.6,43.3,-22.8,43.2,-22.1,43.4,-21.3,43.9,-21.2,43.9,-20.8,44.4,-20.1,44.5,-19.4,44.2,-19.0,44.0,-18.3,44.0,-17.4,44.3,-16.8,44.5,-16.2,44.9,-16.2,45.5,-16.0,45.9,-15.8,46.3,-15.8,46.9,-15.2,47.7,-14.6,48.0,-14.1,47.9,-13.7,48.3,-13.8,48.9,-13.1,48.9,-12.5,49.2,-12.0,49.5,-12.5],[167.2,-15.9,167.8,-16.5,167.5,-16.6,167.2,-16.2,167.2,-15.9],[166.8,-15.7,166.6,-15.4,166.6,-14.6,167.1,-14.9,167.3,-15.7,167.0,-15.6,166.8,-15.7],[26.3,35.3,26.2,35.0,24.7,34.9,23.5,35.3,23.7,35.7,24.3,35.4,25.0,35.4,25.8,35.4,26.3,35.3],[-6.2,53.9,-6.0,53.1,-6.8,52.3,-8.6,51.7,-10.0,51.8,-9.2,52.8,-9.7,53.9,-8.3,54.6,-7.6,55.1,-6.7,55.2,-5.7,54.5,-6.2,53.9],[165.8,-21.1,166.6,-21.7,167.1,-22.2,166.8,-22.4,166.2,-22.1,165.5,-21.7,164.8,-21.1,164.2,-20.4,164.0,-20.1,164.4,-20.1,165.0,-20.4,165.5,-20.8,165.8,-21.1],[162.1,-10.5,162.4,-10.8,161.7,-10.8,161.3,-10.2,161.9,-10.4,162.1,-10.5],[161.7,-9.6,160.8,-8.9,160.6,-8.3,160.9,-8.3,161.3,-9.1,161.7,-9.6],[160.8,-9.9,160.5,-9.9,159.8,-9.8,159.7,-9.3,160.3,-9.4,160.7,-9.6,160.8,-9.9],[159.6,-8.0,159.9,-8.4,159.1,-8.1,158.6,-7.7,158.2,-7.4,158.8,-7.6,159.6,-8.0],[157.1,-7.0,157.5,-7.3,156.9,-7.2,156.5,-6.8,157.1,-7.0],[176.9,-40.1,176.5,-40.6,176.0,-41.3,175.2,-41.7,175.1,-41.4,174.6,-41.3,175.2,-40.5,174.9,-39.9,173.8,-39.5,173.8,-39.1,174.6,-38.8,174.7,-38.0,174.7,-37.4,174.3,-36.7,173.8,-36.1,173.1,-35.2,172.6,-34.5,173.0,-34.5,173.6,-35.0,174.3,-35.3,174.6,-36.1,175.3,-37.2,175.4,-36.5,175.8,-36.8,176.0,-37.5,176.8,-37.9,177.4,-37.9,178.0,-37.6,178.5,-37.7,178.3,-38.6,178.0,-39.2,177.2,-39.1,176.9,-39.5,177.0,-39.9,176.9,-40.1],[169.7,-43.6,170.5,-43.0,171.1,-42.5,171.6,-41.8,171.9,-41.5,172.1,-41.0,172.8,-40.5,173.0,-40.9,173.2,-41.3,174.0,-40.9,174.2,-41.4,174.2,-41.8,173.9,-42.2,173.2,-43.0,172.7,-43.4,173.1,-43.8,172.3,-43.8,171.5,-44.2,171.2,-44.9,170.6,-45.9,169.8,-46.4,169.3,-46.7,168.4,-46.6,167.8,-46.3,166.7,-46.2,166.5,-45.9,167.0,-45.1,168.3,-44.1,168.9,-43.9,169.7,-43.6],[147.7,-40.8,148.3,-40.9,148.4,-42.0,148.0,-42.4,147.9,-43.2,147.6,-42.9,146.9,-43.6,146.1,-43.6,145.4,-42.7,145.3,-42.0,144.7,-41.1,144.8,-40.7,145.4,-40.8,146.4,-41.1,146.9,-41.0,147.7,-40.8],[126.1,-32.2,125.1,-32.7,124.2,-33.0,124.0,-33.5,123.7,-33.9,122.8,-33.9,122.2,-34.0,121.3,-33.8,120.6,-33.9,119.9,-34.0,119.3,-34.5,118.5,-34.7,118.0,-35.1,117.3,-35.0,116.6,-35.0,115.6,-34.4,115.0,-34.2,115.1,-33.6,115.6,-33.5,115.7,-32.9,115.8,-32.2,115.7,-31.6,115.2,-30.6,115.0,-30.0,115.1,-29.4,114.6,-28.8,114.2,-28.1,114.0,-27.3,113.5,-26.5,113.3,-26.1,113.8,-26.5,113.4,-25.6,113.9,-25.9,114.2,-26.3,114.2,-25.8,113.7,-25.0,113.6,-24.7,113.4,-24.4,113.5,-23.8,113.7,-23.5,113.8,-23.1,113.7,-22.5,114.2,-21.7,114.2,-22.5,114.7,-21.8,115.5,-21.5,116.0,-21.1,116.7,-20.7,117.2,-20.6,118.2,-20.4,118.8,-20.3,119.3,-19.9,119.8,-20.0,120.9,-19.7,121.4,-19.2,121.6,-18.7,122.3,-18.2,122.3,-17.8,122.3,-17.2,123.0,-16.4,123.4,-17.3,123.9,-17.1,123.5,-16.6,123.8,-16.1,124.3,-16.3,124.4,-15.6,124.9,-15.1,125.2,-14.7,125.7,-14.5,126.1,-14.4,126.6,-14.0,127.1,-13.8,127.8,-14.3,128.4,-14.9,129.0,-14.9,129.6,-15.0,129.4,-14.4,129.9,-13.6,130.4,-13.4,130.2,-13.1,130.6,-12.5,131.2,-12.2,131.7,-12.3,132.6,-12.1,132.6,-11.6,131.8,-11.3,132.4,-11.1,133.0,-11.4,133.6,-11.8,134.4,-12.0,135.3,-12.2,135.9,-12.0,136.3,-12.1,136.5,-11.8,136.9,-12.3,136.7,-12.9,136.3,-13.3,136.0,-13.3,136.1,-13.7,135.8,-14.2,135.4,-14.7,135.5,-15.0,136.3,-15.6,137.1,-15.9,137.6,-16.2,138.3,-16.8,139.1,-17.1,139.2,-17.4,140.2,-17.7,140.9,-17.4,141.1,-16.8,141.3,-16.4,141.4,-15.8,141.7,-15.0,141.6,-14.5,141.5,-13.7,141.7,-13.0,141.8,-12.7,141.7,-12.4,141.9,-11.9,142.1,-11.3,142.5,-10.7,142.8,-11.2,142.8,-11.8,143.1,-11.9,143.2,-12.3,143.5,-12.9,143.6,-13.4,143.6,-13.8,143.9,-14.5,144.6,-14.2,144.9,-14.6,145.4,-15.0,145.3,-15.4,145.5,-16.3,145.6,-16.8,145.9,-16.9,146.2,-17.7,146.1,-18.3,146.4,-19.0,147.5,-19.5,148.2,-19.9,148.9,-20.4,149.3,-21.3,149.7,-22.4,150.1,-22.1,150.5,-22.6,150.9,-23.5,151.6,-24.1,152.1,-24.4,152.9,-25.3,153.1,-26.1,153.1,-26.6,153.1,-27.3,153.6,-28.1,153.5,-29.0,153.3,-29.4,153.1,-30.3,153.1,-30.9,152.9,-31.6,152.5,-32.5,151.7,-33.0,151.3,-33.8,151.0,-34.3,150.7,-35.2,150.3,-35.7,150.1,-36.4,149.9,-37.1,150.0,-37.4,149.4,-37.8,148.3,-37.8,147.4,-38.2,146.9,-38.6,146.3,-39.0,145.5,-38.6,144.9,-38.4,145.0,-37.9,144.5,-38.1,143.6,-38.8,142.7,-38.6,142.2,-38.4,141.6,-38.3,140.7,-38.0,140.0,-37.4,139.8,-36.6,139.6,-36.1,139.1,-35.7,138.1,-35.6,138.5,-35.1,138.2,-34.4,137.7,-35.1,136.8,-35.2,137.3,-34.7,137.5,-34.1,137.9,-33.6,137.8,-32.9,137.0,-33.8,136.4,-34.1,136.0,-34.9,135.2,-34.5,135.3,-33.9,134.6,-33.2,134.1,-32.8,133.0,-32.0,132.3,-32.0,131.3,-31.5,129.5,-31.6,128.2,-31.9,127.1,-32.3,126.1,-32.2],[81.8,7.5,81.6,6.5,81.2,6.2,80.4,6.0,79.9,6.8,79.7,8.2,80.1,9.8,80.9,9.3,81.3,8.6,81.8,7.5],[109.5,18.2,108.6,18.5,108.6,19.4,109.1,19.8,110.2,20.1,110.8,20.1,111.0,19.7,110.6,19.3,110.3,18.7,109.5,18.2],[121.8,24.4,121.2,22.8,120.7,22.0,120.2,22.8,120.1,23.5,120.7,24.6,121.5,25.3,122.0,25.0,121.8,24.4],[14.8,38.2,15.5,38.2,15.2,37.4,15.3,37.1,15.1,36.6,14.3,37.0,13.8,37.1,12.4,37.6,12.6,38.1,13.8,38.1,14.8,38.2],[8.7,40.9,9.2,41.2,9.8,40.5,9.7,39.2,9.2,39.2,8.8,38.9,8.4,39.2,8.4,40.4,8.2,41.0,8.7,40.9],[12.4,56.1,12.7,55.6,12.1,54.8,11.1,55.4,10.9,55.8,12.4,56.1],[-3.1,53.4,-3.0,54.0,-3.6,54.6,-4.9,54.8,-4.7,55.5,-5.0,55.8,-5.6,55.3,-5.7,56.3,-6.2,56.8,-5.8,57.8,-5.0,58.6,-4.2,58.5,-3.0,58.6,-4.1,57.6,-3.1,57.7,-1.9,57.7,-2.2,56.9,-3.1,56.0,-2.1,55.9,-1.1,54.6,-0.4,54.5,0.2,53.3,0.5,52.9,1.7,52.7,1.5,52.1,1.0,51.8,1.4,51.3,0.5,50.8,-0.8,50.8,-2.5,50.5,-3.0,50.7,-3.6,50.2,-4.5,50.3,-5.3,50.0,-5.8,50.1,-4.3,51.2,-3.4,51.4,-5.0,51.6,-5.3,52.0,-4.2,52.3,-4.8,52.8,-4.6,53.5,-3.1,53.4],[-14.5,66.5,-14.7,65.8,-13.6,65.1,-14.9,64.4,-17.8,63.7,-18.6,63.5,-20.0,63.6,-22.8,64.0,-21.8,64.4,-23.9,64.9,-22.2,65.1,-22.2,65.4,-24.3,65.6,-23.7,66.3,-22.1,66.4,-20.6,65.7,-19.0,66.3,-17.8,66.0,-16.2,66.5,-14.5,66.5],[120.8,12.7,120.3,13.5,121.2,13.4,121.5,13.1,121.2,12.2,120.8,12.7],[122.6,10.0,122.8,10.3,122.9,10.9,123.5,10.9,123.3,10.3,124.1,11.2,124.0,10.3,123.6,9.9,123.3,9.3,123.0,9.0,122.4,9.7,122.6,10.0],[126.4,8.4,126.5,7.7,126.5,7.2,126.2,6.3,125.8,7.3,125.4,6.8,125.7,6.0,125.4,5.6,124.2,6.2,123.9,6.9,124.2,7.3,123.6,7.8,123.3,7.4,122.8,7.5,122.1,6.9,121.9,7.2,122.3,8.0,122.9,8.3,123.5,8.7,123.8,8.2,124.6,8.5,124.8,9.0,125.5,9.0,125.4,9.8,126.2,9.3,126.3,8.8,126.4,8.4],[118.5,9.3,117.2,8.4,117.6,9.1,118.4,9.7,119.0,10.4,119.5,11.4,119.7,10.5,119.0,10.0,118.5,9.3],[122.3,18.2,122.2,17.8,122.5,17.1,122.3,16.3,121.6,15.9,121.5,15.1,121.7,14.3,122.3,14.2,122.7,14.3,123.9,13.8,123.8,13.2,124.2,13.0,124.1,12.5,123.3,13.0,122.9,13.5,122.7,13.2,122.0,13.8,121.1,13.6,120.6,13.9,120.7,14.3,121.0,14.5,120.7,14.8,120.6,14.4,120.1,15.0,119.9,15.4,119.9,16.4,120.3,16.0,120.4,17.6,120.7,18.5,121.3,18.5,121.9,18.2,122.3,18.5,122.3,18.2],[122.0,11.4,121.9,11.9,122.5,11.6,123.1,11.6,123.1,11.2,122.7,10.7,122.0,10.4,122.0,10.9,122.0,11.4],[125.5,12.2,125.8,11.1,125.0,11.3,125.0,11.0,125.3,10.4,124.8,10.1,124.8,10.8,124.5,10.9,124.3,11.5,124.9,11.4,124.9,11.8,124.3,12.6,125.2,12.5,125.5,12.2],[141.9,39.2,141.0,38.2,141.0,37.2,140.6,36.4,140.8,35.9,140.3,35.1,139.0,34.7,137.2,34.6,135.8,33.5,135.1,33.8,135.1,34.6,133.3,34.4,132.2,33.9,131.0,33.9,132.0,33.2,131.3,31.5,130.7,31.0,130.2,31.4,130.5,32.3,129.8,32.6,129.4,33.3,130.4,33.6,130.9,34.2,131.9,34.7,132.6,35.4,134.6,35.7,135.7,35.5,136.7,37.3,137.4,36.8,138.9,37.8,139.4,38.2,140.0,39.5,139.9,40.6,140.3,41.2,141.4,41.4,141.9,40.0,141.9,39.2],[144.6,44.0,145.3,44.4,145.5,43.3,144.1,43.0,143.2,42.0,141.6,42.7,141.0,41.6,140.0,41.6,139.8,42.6,140.3,43.3,141.4,43.4,141.7,44.8,142.0,45.5,143.1,44.5,143.9,44.2,144.6,44.0],[132.4,33.5,132.9,34.1,133.5,33.9,133.9,34.4,134.6,34.2,134.7,33.8,134.2,33.2,133.8,33.5,133.3,33.3,133.0,32.7,132.4,33.0,132.4,33.5],[32.7,35.1,32.9,35.4,33.7,35.4,34.6,35.7,33.9,35.2,33.0,34.6,32.5,34.7,32.3,35.1,32.7,35.1],[-61.7,10.8,-61.1,10.9,-60.9,10.1,-61.8,10.0,-61.7,10.4,-61.7,10.8]];
+        var canvas = document.getElementById("globe-canvas");
+        var gtx = canvas.getContext("2d");
+        var frame = document.getElementById("map-frame");
+        var starsEl = frame.querySelector(".globe-stars");
+        var gridEl = frame.querySelector(".globe-gridbg");
+        var card = document.getElementById("map-card");
+        var cardPhotos = document.getElementById("map-card-photos");
+        var cardTitle = document.getElementById("map-card-title");
+        var cardSub = document.getElementById("map-card-sub");
+        var cardWhen = document.getElementById("map-card-when");
+        var D2R = Math.PI / 180;
+        function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+        var rot = 108, tilt = 24; /* lon/lat the globe is facing */
+        var velLon = 0, velLat = 0;
+        var zoom = 1, zoomT = 1;
+        var fly = null;
+        var dragging = false, dragMoved = 0, dragNotified = false, lastPX = 0, lastPY = 0;
+        var lastInteract = 0;
+        var lockedIndex = -1, shownIndex = -1;
+        var candIndex = -1, candSince = 0, noneSince = 0;
+        var pointerIn = false, pointerMouse = false, pointerX = 0, pointerY = 0;
+        var scrollRot = 0, scrollTilt = 0, spinSpeed = 0, prevRotEff = null;
+        var pinPts = [];
+        var W = 0, H = 0, CX = 0, CY = 0, R = 100;
+        var globeOn = false, rafId = null, lastTs = 0;
+
+        function resizeGlobe() {
+          var w = frame.clientWidth;
+          if (!w) return;
+          var h = Math.round(clampN(w * 0.88, 330, 580));
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.style.height = h + "px";
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          gtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          W = w; H = h; CX = w / 2; CY = h / 2;
+        }
+        function project(lon, lat, rotE, tiltE) {
+          var lam = (lon - rotE) * D2R, phi = lat * D2R, phi0 = tiltE * D2R;
+          var sp = Math.sin(phi), cp = Math.cos(phi);
+          var cosc = Math.sin(phi0) * sp + Math.cos(phi0) * cp * Math.cos(lam);
+          return {
+            x: CX + R * cp * Math.sin(lam),
+            y: CY - R * (Math.cos(phi0) * sp - Math.sin(phi0) * cp * Math.cos(lam)),
+            c: cosc
+          };
+        }
+        function drawGlobe(ts) {
+          if (!W) return;
+          R = Math.min(W, H) / 2 * 0.93 * zoom;
+          var rotE = rot + scrollRot;
+          var tiltE = clampN(tilt + scrollTilt, -62, 66);
+          var i, pt, started;
+          gtx.clearRect(0, 0, W, H);
+          /* Sphere body */
+          var g = gtx.createRadialGradient(CX - R * 0.35, CY - R * 0.42, R * 0.15, CX, CY, R * 1.03);
+          g.addColorStop(0, "#35482b");
+          g.addColorStop(0.55, "#22301b");
+          g.addColorStop(1, "#121b0d");
+          gtx.beginPath(); gtx.arc(CX, CY, R, 0, 6.2832);
+          gtx.fillStyle = g; gtx.fill();
+          /* Graticule — latitude/longitude gridlines */
+          gtx.lineWidth = 1;
+          gtx.strokeStyle = "rgba(196, 226, 175, 0.13)";
+          var la, lo;
+          for (la = -75; la <= 75; la += 15) {
+            gtx.beginPath(); started = false;
+            for (lo = -180; lo <= 180; lo += 3) {
+              pt = project(lo, la, rotE, tiltE);
+              if (pt.c > 0) { if (!started) { gtx.moveTo(pt.x, pt.y); started = true; } else gtx.lineTo(pt.x, pt.y); }
+              else started = false;
+            }
+            gtx.stroke();
+          }
+          for (lo = -180; lo < 180; lo += 15) {
+            gtx.beginPath(); started = false;
+            for (la = -90; la <= 90; la += 3) {
+              pt = project(lo, la, rotE, tiltE);
+              if (pt.c > 0) { if (!started) { gtx.moveTo(pt.x, pt.y); started = true; } else gtx.lineTo(pt.x, pt.y); }
+              else started = false;
+            }
+            gtx.stroke();
+          }
+          /* Landmasses — one path, runs break at the limb */
+          gtx.beginPath();
+          for (var pi = 0; pi < COAST.length; pi++) {
+            var poly = COAST[pi]; started = false;
+            for (i = 0; i < poly.length; i += 2) {
+              pt = project(poly[i], poly[i + 1], rotE, tiltE);
+              if (pt.c > 0) { if (!started) { gtx.moveTo(pt.x, pt.y); started = true; } else gtx.lineTo(pt.x, pt.y); }
+              else started = false;
+            }
+          }
+          gtx.fillStyle = "rgba(158, 190, 128, 0.30)";
+          gtx.fill("evenodd");
+          gtx.strokeStyle = "rgba(208, 235, 188, 0.45)";
+          gtx.lineWidth = 0.8;
+          gtx.stroke();
+          /* Pins */
+          pinPts = [];
+          for (i = 0; i < PLACES.length; i++) pinPts.push(project(PLACES[i].lon, PLACES[i].lat, rotE, tiltE));
+          for (i = 0; i < PLACES.length; i++) {
+            pt = pinPts[i];
+            if (pt.c <= 0.03) continue;
+            var fade = clampN((pt.c - 0.03) / 0.3, 0.25, 1);
+            var pr = 3 + 2.6 * pt.c;
+            var isHi = i === shownIndex;
+            if (isHi) {
+              var pulse = 1 + 0.16 * Math.sin(ts / 260);
+              gtx.beginPath(); gtx.arc(pt.x, pt.y, (pr + 7) * pulse, 0, 6.2832);
+              gtx.strokeStyle = "rgba(234, 245, 223, 0.8)"; gtx.lineWidth = 1.6; gtx.stroke();
+            }
+            gtx.beginPath(); gtx.arc(pt.x, pt.y, pr + 2.2, 0, 6.2832);
+            gtx.fillStyle = "rgba(12, 18, 8, " + (0.55 * fade).toFixed(3) + ")"; gtx.fill();
+            gtx.beginPath(); gtx.arc(pt.x, pt.y, pr, 0, 6.2832);
+            gtx.fillStyle = isHi ? "#f2f8e8" : "rgba(217, 232, 200, " + fade.toFixed(3) + ")";
+            gtx.fill();
+            gtx.beginPath(); gtx.arc(pt.x, pt.y, Math.max(pr * 0.45, 1.2), 0, 6.2832);
+            gtx.fillStyle = isHi ? "#41523a" : "rgba(92, 110, 78, " + fade.toFixed(3) + ")";
+            gtx.fill();
+          }
+          /* Rim, atmosphere halo and a small center reticle */
+          gtx.beginPath(); gtx.arc(CX, CY, R, 0, 6.2832);
+          gtx.strokeStyle = "rgba(196, 226, 175, 0.4)"; gtx.lineWidth = 1.4; gtx.stroke();
+          gtx.beginPath(); gtx.arc(CX, CY, R + 5, 0, 6.2832);
+          gtx.strokeStyle = "rgba(196, 226, 175, 0.10)"; gtx.lineWidth = 5; gtx.stroke();
+          gtx.beginPath(); gtx.arc(CX, CY, 9, 0, 6.2832);
+          gtx.strokeStyle = "rgba(234, 245, 223, 0.30)"; gtx.lineWidth = 1.2; gtx.stroke();
+        }
+
+        function positionCard() {
+          if (shownIndex < 0 || !pinPts[shownIndex]) return;
+          var pt = pinPts[shownIndex];
+          var fw = frame.clientWidth, fh = frame.clientHeight;
+          var half = Math.min(118, fw / 2);
+          card.style.left = Math.max(half, Math.min(fw - half, pt.x)) + "px";
+          card.style.top = pt.y + "px";
+          card.classList.toggle("below", fh > 0 && pt.y / fh < 0.46);
+        }
+        function showCard(i) {
+          shownIndex = i;
+          var p = PLACES[i];
+          cardTitle.textContent = p.n;
+          cardSub.textContent = p.s;
+          cardWhen.textContent = p.d;
+          card.classList.toggle("multi", p.ph.length > 1);
+          cardPhotos.innerHTML = "";
+          p.ph.forEach(function (f) {
+            var img = document.createElement("img");
+            img.src = "assets/map/" + f.replace(/\.jpe?g$/i, ".svg");
+            img.alt = "Photo from " + p.n;
+            img.loading = "lazy";
+            cardPhotos.appendChild(img);
+          });
+          cardPhotos.scrollLeft = 0;
+          card.classList.add("show");
+          positionCard();
+        }
+        function hideCard() {
+          shownIndex = -1;
+          card.classList.remove("show");
+        }
+        function updateHighlight(ts) {
+          if (lockedIndex >= 0) {
+            if (shownIndex !== lockedIndex) showCard(lockedIndex);
+            positionCard();
+            return;
+          }
+          var cand = -1, i, pt;
+          if (pointerIn && pointerMouse) {
+            var bd = 48 * 48;
+            for (i = 0; i < PLACES.length; i++) {
+              pt = pinPts[i];
+              if (!pt || pt.c <= 0.05) continue;
+              var ddx = pt.x - pointerX, ddy = pt.y - pointerY;
+              var dd = ddx * ddx + ddy * ddy;
+              if (dd < bd) { bd = dd; cand = i; }
+            }
+          }
+          if (cand < 0 && spinSpeed < 30) {
+            var lim = R * 0.42, bd2 = lim * lim;
+            for (i = 0; i < PLACES.length; i++) {
+              pt = pinPts[i];
+              if (!pt || pt.c <= 0.05) continue;
+              var ex = pt.x - CX, ey = pt.y - CY;
+              var dc = ex * ex + ey * ey;
+              if (dc < bd2) { bd2 = dc; cand = i; }
+            }
+          }
+          if (cand >= 0) {
+            noneSince = 0;
+            if (cand !== candIndex) { candIndex = cand; candSince = ts; }
+            if (cand !== shownIndex && ts - candSince > 220) showCard(cand);
+          } else {
+            candIndex = -1;
+            if (!noneSince) noneSince = ts;
+            if (shownIndex >= 0 && ts - noneSince > 400) hideCard();
+          }
+          if (shownIndex >= 0) positionCard();
+        }
+        function flyTo(lon, lat, idx, z) {
+          var dRot = ((lon - rot + 540) % 360) - 180;
+          fly = {
+            t0: performance.now(), dur: reduceMotion ? 1 : 950,
+            fromRot: rot, dRot: dRot, fromTilt: tilt,
+            toTilt: clampN(lat, -45, 52), idx: idx == null ? -1 : idx
+          };
+          if (z) zoomT = z;
+          velLon = 0; velLat = 0;
+          lastInteract = performance.now();
+        }
+
+        function frameLoop(ts) {
+          rafId = null;
+          if (!globeOn) { lastTs = 0; return; }
+          var dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+          lastTs = ts;
+          /* Scroll: the globe turns/tilts as its section crosses the
+             viewport, and the backdrop layers drift at their own rates */
+          var rect = frame.getBoundingClientRect();
+          var vh = window.innerHeight || 800;
+          var prog = clampN((vh - rect.top) / (vh + rect.height), 0, 1);
+          var tRot = reduceMotion ? 0 : (prog - 0.5) * 26;
+          var tTilt = reduceMotion ? 0 : (prog - 0.5) * -14;
+          scrollRot += (tRot - scrollRot) * 0.06;
+          scrollTilt += (tTilt - scrollTilt) * 0.06;
+          if (starsEl) starsEl.style.transform = "translate3d(" + ((prog - 0.5) * -13).toFixed(1) + "px," + ((prog - 0.5) * -19).toFixed(1) + "px,0)";
+          if (gridEl) gridEl.style.transform = "translate3d(" + ((prog - 0.5) * 9).toFixed(1) + "px," + ((prog - 0.5) * 12).toFixed(1) + "px,0)";
+          /* Fly-to, momentum and idle auto-rotate */
+          if (fly) {
+            var t = clampN((ts - fly.t0) / fly.dur, 0, 1);
+            var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            rot = fly.fromRot + fly.dRot * e;
+            tilt = fly.fromTilt + (fly.toTilt - fly.fromTilt) * e;
+            if (t >= 1) {
+              var landed = fly.idx;
+              fly = null;
+              if (landed >= 0) lockedIndex = landed;
+            }
+          } else if (!dragging) {
+            rot += velLon;
+            tilt = clampN(tilt + velLat, -52, 58);
+            velLon *= 0.94; velLat *= 0.94;
+            if (Math.abs(velLon) < 0.002) velLon = 0;
+            if (Math.abs(velLat) < 0.002) velLat = 0;
+            if (!reduceMotion && lockedIndex < 0 && ts - lastInteract > 3500) rot -= dt * 1.1;
+          }
+          if (rot > 720) rot -= 360;
+          if (rot < -720) rot += 360;
+          zoom += (zoomT - zoom) * 0.12;
+          var rotEffNow = rot + scrollRot;
+          spinSpeed = dt > 0 && prevRotEff != null ? Math.abs(rotEffNow - prevRotEff) / dt : 0;
+          prevRotEff = rotEffNow;
+          drawGlobe(ts);
+          updateHighlight(ts);
+          rafId = requestAnimationFrame(frameLoop);
+        }
+        function startGlobe() {
+          if (rafId == null && globeOn) { lastTs = 0; rafId = requestAnimationFrame(frameLoop); }
+        }
+        resizeGlobe();
+        drawGlobe(0);
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+              globeOn = en.isIntersecting;
+              if (globeOn) { resizeGlobe(); drawGlobe(performance.now()); startGlobe(); }
+            });
+          }, { threshold: 0.04 }).observe(frame);
+        } else {
+          globeOn = true;
+          startGlobe();
+        }
+        window.addEventListener("resize", function () { resizeGlobe(); if (!globeOn) drawGlobe(performance.now()); });
+
+        /* Spin, tap-to-fly and pinch zoom */
+        var pointers = new Map();
+        var pinchD0 = 0, pinchZoom0 = 1;
+        function canvasPos(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function nearestPin(p, maxD) {
+          var best = -1, bd = maxD * maxD;
+          for (var i = 0; i < PLACES.length; i++) {
+            var pt = pinPts[i];
+            if (!pt || pt.c <= 0.05) continue;
+            var dx = pt.x - p.x, dy = pt.y - p.y;
+            var d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = i; }
+          }
+          return best;
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          var p = canvasPos(e);
+          pointers.set(e.pointerId, p);
+          lastInteract = performance.now();
+          if (pointers.size === 1) {
+            dragging = true; dragMoved = 0; dragNotified = false;
+            lastPX = p.x; lastPY = p.y;
+            fly = null; velLon = 0; velLat = 0;
+          } else if (pointers.size === 2) {
+            var pts = Array.from(pointers.values());
+            pinchD0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            pinchZoom0 = zoomT;
+            dragging = false;
+          }
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          var p = canvasPos(e);
+          if (e.pointerType === "mouse") {
+            pointerIn = true; pointerMouse = true; pointerX = p.x; pointerY = p.y;
+          }
+          if (!pointers.has(e.pointerId)) return;
+          pointers.set(e.pointerId, p);
+          lastInteract = performance.now();
+          if (pointers.size === 2 && pinchD0 > 0) {
+            var pts = Array.from(pointers.values());
+            var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (d > 0) zoomT = clampN(pinchZoom0 * d / pinchD0, 0.8, 1.6);
+            dragMoved = 99;
+            return;
+          }
+          if (!dragging) return;
+          var dx = p.x - lastPX, dy = p.y - lastPY;
+          lastPX = p.x; lastPY = p.y;
+          dragMoved += Math.abs(dx) + Math.abs(dy);
+          if (dragMoved > 6 && !dragNotified) {
+            dragNotified = true;
+            lockedIndex = -1;
+            if (shownIndex >= 0) hideCard();
+            clearChips();
+          }
+          var k = 75 / Math.max(R, 60);
+          var dRot = -dx * k, dTilt = dy * k * 0.7;
+          rot += dRot;
+          tilt = clampN(tilt + dTilt, -52, 58);
+          velLon = dRot; velLat = dTilt;
+        });
+        function endPointer(e) {
+          var wasDrag = dragMoved > 8;
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) pinchD0 = 0;
+          if (pointers.size === 0) {
+            dragging = false;
+            lastInteract = performance.now();
+            if (!wasDrag) {
+              var p = canvasPos(e);
+              var idx = nearestPin(p, 38);
+              if (idx >= 0) {
+                lockedIndex = -1;
+                flyTo(PLACES[idx].lon, PLACES[idx].lat, idx);
+              } else if (lockedIndex >= 0 || shownIndex >= 0) {
+                lockedIndex = -1;
+                hideCard();
+              }
+            }
+            dragMoved = 0;
+          }
+        }
+        canvas.addEventListener("pointerup", endPointer);
+        canvas.addEventListener("pointercancel", endPointer);
+        canvas.addEventListener("pointerleave", function (e) {
+          if (e.pointerType === "mouse") pointerIn = false;
+        });
+        canvas.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          zoomT = clampN(zoomT * (e.deltaY < 0 ? 1.13 : 0.88), 0.8, 1.6);
+          lastInteract = performance.now();
+          clearChips();
+        }, { passive: false });
+        canvas.addEventListener("keydown", function (e) {
+          var used = true;
+          if (e.key === "ArrowLeft") rot += 14;
+          else if (e.key === "ArrowRight") rot -= 14;
+          else if (e.key === "ArrowUp") tilt = clampN(tilt + 8, -52, 58);
+          else if (e.key === "ArrowDown") tilt = clampN(tilt - 8, -52, 58);
+          else used = false;
+          if (used) {
+            e.preventDefault();
+            fly = null;
+            lastInteract = performance.now();
+          }
+        });
+
+        /* Zoom buttons and region chips */
+        var chips = document.querySelectorAll(".map-chip");
+        function clearChips() { chips.forEach(function (c) { c.classList.remove("active"); }); }
+        document.getElementById("map-zoom-in").addEventListener("click", function () { zoomT = clampN(zoomT * 1.3, 0.8, 1.6); clearChips(); });
+        document.getElementById("map-zoom-out").addEventListener("click", function () { zoomT = clampN(zoomT / 1.3, 0.8, 1.6); clearChips(); });
+        var VIEWS = {
+          world: { lon: 20, lat: 20, z: 1 },
+          asia: { lon: 106, lat: 27, z: 1.12 },
+          namerica: { lon: -104, lat: 38, z: 1.12 },
+          caribbean: { lon: -76, lat: 19, z: 1.32 }
+        };
+        chips.forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            clearChips();
+            chip.classList.add("active");
+            lockedIndex = -1;
+            if (shownIndex >= 0) hideCard();
+            var v = VIEWS[chip.getAttribute("data-view")];
+            flyTo(v.lon, v.lat, -1, v.z);
+          });
+        });
+        document.getElementById("map-card-close").addEventListener("click", function (e) { e.stopPropagation(); lockedIndex = -1; hideCard(); });
+        card.addEventListener("click", function (e) { e.stopPropagation(); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") { lockedIndex = -1; hideCard(); }
+        });
+
+        /* Career timeline — the sage outline follows whichever card sits
+           in the reading zone, and the center line fills as you scroll
+           through the roles. Runs with or without motion; the CSS keeps
+           the transitions gentle and drops them for reduced motion. */
+        var tlEl = document.querySelector(".timeline");
+        var tlFill = document.getElementById("tl-fill");
+        var tlItems = Array.prototype.slice.call(document.querySelectorAll(".tl-item"));
+        if (tlEl && tlItems.length) {
+          tlEl.classList.add("tl-live");
+          var tlTick = false;
+          var tlUpdate = function () {
+            tlTick = false;
+            var vh = window.innerHeight || 800;
+            var zone = vh * 0.45;
+            var best = null, bestD = Infinity;
+            tlItems.forEach(function (it) {
+              var c = it.querySelector(".tl-card");
+              if (!c) return;
+              var r = c.getBoundingClientRect();
+              var d = Math.abs(r.top + r.height / 2 - zone);
+              if (d < bestD) { bestD = d; best = it; }
+            });
+            tlItems.forEach(function (it) { it.classList.toggle("is-active", it === best); });
+            if (tlFill) {
+              var tr = tlEl.getBoundingClientRect();
+              var p = (zone - tr.top) / Math.max(tr.height, 1);
+              tlFill.style.height = (clampN(p, 0, 1) * 100).toFixed(2) + "%";
+            }
+          };
+          var tlSchedule = function () {
+            if (!tlTick) { tlTick = true; requestAnimationFrame(tlUpdate); }
+          };
+          window.addEventListener("scroll", tlSchedule, { passive: true });
+          window.addEventListener("resize", tlSchedule);
+          tlUpdate();
+        }
 
         if (reduceMotion) return;
 
@@ -855,5 +1489,6 @@
         }
       })();
     </script>
-  </body>
+  <script>(function(){var parts=["assets/vid/v1.txt", "assets/vid/v2.txt", "assets/vid/v3.txt"];var v=document.getElementById("hero-video");if(!v)return;Promise.all(parts.map(function(p){return fetch(p).then(function(r){if(!r.ok)throw 0;return r.text();});})).then(function(t){var bin=atob(t.join(""));var u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);v.src=URL.createObjectURL(new Blob([u],{type:"video/mp4"}));v.load();if(window.scrollY>40){var q=v.play();if(q&&q.catch)q.catch(function(){});}}).catch(function(){});})();</script>
+</body>
 </html>
