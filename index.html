@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Clinton Thai: program management, operations and analytics leader, game tech artist, and travel content creator (@chomagotchi)." />
+    <link rel="icon" href="data:," />
+    <title>Clinton Thai — Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #fdfaf3;
+        --bg-tint: #f7f0e2;
+        --surface: #fffdf8;
+        --surface-2: #efe6d4;
+        --ink: #3b2d20;
+        --muted: #85735f;
+        --accent: #5c6e4e;
+        --accent-deep: #41523a;
+        --accent-ink: #fffaf1;
+        --line: #e4d7c2;
+        --chip: #f2ead9;
+        --ring: #fdfaf3;
+        --shadow: 0 16px 38px rgba(93, 65, 40, 0.14);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 17px;
+        line-height: 1.6;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      h1, h2, h3 { font-family: "Archivo", system-ui, sans-serif; line-height: 1.1; margin: 0; }
+      a { color: var(--accent); }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+      img { max-width: 100%; display: block; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+      /* Nav */
+      nav {
+        position: sticky; top: 0; z-index: 20;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      nav .wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+      nav a {
+        color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px;
+        padding: 10px 12px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 10px;
+      }
+      nav a:hover { background: var(--chip); }
+      nav .spacer { flex: 1; }
+      nav a.cta { background: var(--accent); color: var(--accent-ink); }
+      nav a.cta:hover { background: var(--accent); opacity: 0.9; }
+
+      /* Hero — one large background header: the spiral photo fills the whole
+         header once, with the intro set over a soft gradient at its base */
+      header.hero {
+        position: relative; overflow: hidden; isolation: isolate;
+        min-height: clamp(520px, 82vh, 700px);
+        display: flex; align-items: flex-end;
+        background: var(--surface-2);
+      }
+      .hero-bg { position: absolute; inset: -28px; z-index: -2; overflow: hidden; }
+      .hero-bg img {
+        width: 100%; height: 100%;
+        object-fit: cover; object-position: center bottom;
+        will-change: transform;
+      }
+      .hero-shade {
+        position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background:
+          linear-gradient(to top, rgba(38, 28, 16, 0.68) 0%, rgba(38, 28, 16, 0.36) 30%, transparent 56%),
+          linear-gradient(to right, rgba(38, 28, 16, 0.52) 0%, rgba(38, 28, 16, 0.26) 42%, transparent 68%);
+      }
+      .hero-content { width: 100%; padding-top: 120px; padding-bottom: 38px; will-change: transform; }
+      .hero-roles { font-weight: 700; color: #d3e2c2; font-size: 16px; margin: 0 0 8px; letter-spacing: 0.01em; }
+      h1 { font-size: clamp(46px, 9vw, 84px); font-weight: 800; letter-spacing: -0.025em; color: #ffffff; text-shadow: 0 2px 24px rgba(38, 28, 16, 0.35); }
+      .lede { font-size: clamp(18px, 2.6vw, 22px); color: rgba(250, 244, 230, 0.95); max-width: 52ch; margin: 16px 0 8px; text-shadow: 0 1px 14px rgba(38, 28, 16, 0.45); }
+      .lede strong { color: #ffffff; }
+      .hero-where { color: rgba(250, 244, 230, 0.82); font-size: 15px; margin: 6px 0 26px; }
+      .hero .linkrow { margin-bottom: 0; }
+      .hero .linkrow a {
+        background: rgba(255, 255, 255, 0.94); border-color: rgba(255, 255, 255, 0.65);
+        color: #3b2d20; backdrop-filter: blur(6px);
+      }
+      .hero .linkrow a:hover { border-color: #ffffff; color: var(--accent-deep); }
+      .hero-stats { padding-top: 26px; }
+      .linkrow { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
+      .linkrow a, .btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 44px; padding: 10px 18px; border-radius: 999px;
+        border: 1.5px solid var(--line); background: var(--surface);
+        color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px;
+        transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .linkrow a:hover, .btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(95, 112, 82, 0.14); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.primary:hover { color: var(--accent-ink); opacity: 0.94; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 8px 0 10px; }
+      .stat { background: var(--bg-tint); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+      .stat b { font-size: clamp(26px, 4vw, 36px); font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1.05; color: var(--accent-deep); }
+      .stat span { color: var(--muted); font-size: 13.5px; line-height: 1.35; display: block; margin-top: 4px; }
+
+      /* Sections */
+      section { padding: 46px 0 10px; scroll-margin-top: 76px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 22px; }
+      .sec-head .no { color: var(--accent); font-weight: 800; font-size: 20px; }
+      h2 { font-size: clamp(30px, 5.5vw, 44px); font-weight: 800; letter-spacing: -0.02em; }
+      .sec-sub { color: var(--muted); max-width: 62ch; margin: -8px 0 24px; }
+
+      /* Career — chronology timeline (dashed center line, alternating cards) */
+      .timeline { position: relative; margin-top: 10px; padding: 6px 0 2px; }
+      .timeline::before {
+        content: ""; position: absolute; top: 10px; bottom: 10px; left: 50%;
+        width: 2px; margin-left: -1px;
+        background-image: linear-gradient(to bottom, var(--accent) 52%, transparent 48%);
+        background-size: 2px 14px; background-repeat: repeat-y;
+        opacity: 0.5;
+      }
+      .timeline::after {
+        content: ""; position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
+        width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent;
+        border-top: 10px solid var(--accent); opacity: 0.7;
+      }
+      .tl-item { position: relative; width: 50%; padding: 0 52px 30px 0; }
+      .tl-item:last-child { padding-bottom: 8px; }
+      .tl-item.right { left: 50%; padding: 0 0 30px 52px; }
+      .tl-item::before {
+        content: ""; position: absolute; top: 37px; height: 2px; width: 52px;
+        background: var(--line);
+      }
+      .tl-item:not(.right)::before { right: 0; }
+      .tl-item.right::before { left: 0; }
+      .tl-dot {
+        position: absolute; top: 28px; z-index: 2;
+        width: 20px; height: 20px; border-radius: 50%;
+        background: var(--surface); border: 3px solid var(--accent);
+        box-shadow: 0 0 0 5px var(--bg);
+      }
+      .tl-item:not(.right) .tl-dot { right: -10px; }
+      .tl-item.right .tl-dot { left: -10px; }
+      .tl-item.is-latest .tl-dot { background: var(--accent); }
+      .tl-year {
+        position: absolute; top: 18px; z-index: 2;
+        display: inline-block; padding: 7px 16px;
+        font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1;
+        color: var(--ink); background: var(--surface);
+        border: 2px solid var(--ink); border-radius: 10px;
+        box-shadow: 3px 3px 0 var(--line);
+      }
+      .tl-item:not(.right) .tl-year { left: calc(100% + 34px); }
+      .tl-item.right .tl-year { right: calc(100% + 34px); }
+      .tl-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        padding: 20px 22px 18px; box-shadow: var(--shadow); text-align: left;
+      }
+      .tl-card h3 { font-size: 23px; font-weight: 700; letter-spacing: -0.01em; color: var(--accent-deep); }
+      .tl-card .role { font-weight: 600; margin: 3px 0 2px; }
+      .tl-card .when { color: var(--muted); font-size: 14px; font-weight: 600; }
+      .tl-card .where { color: var(--muted); font-size: 14px; }
+      .tl-card .meta-line { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
+      .tl-card ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 16px; }
+      .tl-card li { margin: 4px 0; }
+      .tl-card li strong { color: var(--ink); }
+      .tl-card p.desc { color: var(--muted); margin: 0; font-size: 16px; }
+      .tl-item.is-latest .tl-card { border: 2px solid var(--accent); box-shadow: 0 20px 44px rgba(95, 112, 82, 0.18); }
+      .current-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 12.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+        padding: 5px 11px; border-radius: 999px; margin-bottom: 10px;
+      }
+      .current-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-ink); }
+
+      /* Games */
+      .games { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+      .game { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transform-style: preserve-3d; will-change: transform; }
+      .game figure { margin: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface-2); }
+      .game figure img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+      .game:hover figure img { transform: scale(1.04); }
+      .game .body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+      .game h3 { font-size: 28px; font-weight: 800; letter-spacing: -0.015em; }
+      .game .meta { font-size: 14px; font-weight: 700; color: var(--accent); }
+      .game p { color: var(--muted); margin: 0; flex: 1; }
+      .game .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+      /* Project strip */
+      .project { background: var(--bg-tint); border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px; }
+      .project h3 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+      .project .meta { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+      .project p { color: var(--muted); margin: 0; max-width: 78ch; }
+      .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .tags span { background: var(--chip); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+
+      /* Content */
+      .content-lede { color: var(--muted); max-width: 68ch; margin-top: 0; }
+      .feed-label { font-size: 15px; font-weight: 800; letter-spacing: 0.02em; margin: 30px 0 4px; }
+
+      /* Reel/video preview tiles: tall 9:16 covers in a row, no captions.
+         Used for both the Instagram reels and the TikTok covers; each tile is
+         a link that opens the video on its platform. */
+      .reel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 26px; }
+      .tile {
+        position: relative; display: block; border-radius: 14px; overflow: hidden;
+        aspect-ratio: 9 / 16; background: var(--surface-2);
+        border: 1px solid var(--line);
+      }
+      .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+      .tile:hover img, .tile:focus-visible img { transform: scale(1.05); }
+      .tile::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(to top, rgba(38, 28, 16, 0.18), transparent 38%);
+        opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+      }
+      .tile:hover::after, .tile:focus-visible::after { opacity: 1; }
+      .tile-play {
+        position: absolute; top: 10px; right: 10px; z-index: 1;
+        width: 30px; height: 30px; border-radius: 9px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 4px 12px rgba(38, 28, 16, 0.3);
+        display: grid; place-items: center;
+      }
+      .tile-play svg { width: 13px; height: 13px; fill: #3b2d20; margin-left: 2px; }
+
+      /* Travel — side drawer, kept out of the main page flow */
+      nav button.nav-link {
+        font: inherit; background: none; border: 0; cursor: pointer;
+        color: var(--ink); font-weight: 600; font-size: 15px;
+        padding: 10px 12px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 10px;
+      }
+      nav button.nav-link:hover { background: var(--chip); }
+      .drawer-overlay {
+        position: fixed; inset: 0; z-index: 40;
+        background: rgba(38, 28, 16, 0.52);
+        opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+      }
+      .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+      .travel-drawer {
+        position: fixed; top: 0; right: 0; z-index: 50;
+        width: min(430px, 94vw); height: 100dvh;
+        background: var(--bg); border-left: 1px solid var(--line);
+        box-shadow: -18px 0 44px rgba(38, 28, 16, 0.22);
+        transform: translateX(105%); visibility: hidden;
+        transition: transform 0.35s ease, visibility 0s linear 0.35s;
+        overflow-y: auto; overscroll-behavior: contain;
+        padding: 20px 22px calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .travel-drawer.open { transform: none; visibility: visible; transition: transform 0.35s ease; }
+      .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+      .drawer-head h2 { font-size: 30px; }
+      .drawer-close {
+        flex: none; width: 42px; height: 42px; border-radius: 50%;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        cursor: pointer; display: grid; place-items: center;
+      }
+      .drawer-close:hover { border-color: var(--accent); color: var(--accent); }
+      .drawer-close svg { width: 16px; height: 16px; }
+      .drawer-intro { color: var(--muted); margin: 0 0 20px; font-size: 16px; }
+      .travel-drawer .travel-country { margin-bottom: 14px; }
+      .travel-country { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
+      .travel-country h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--accent-deep); margin-bottom: 12px; }
+      .travel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .travel-tile { margin: 0; position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--chip); }
+      .travel-tile img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+      .travel-tile figcaption {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 20px 10px 8px;
+        background: linear-gradient(to top, rgba(38, 28, 16, 0.74), rgba(38, 28, 16, 0));
+        color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.25;
+      }
+
+      /* Skills + education */
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px 26px; }
+      .panel h3 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+      .panel p { color: var(--muted); margin: 0 0 10px; }
+      .panel p strong { color: var(--ink); }
+      .skill-list { display: flex; flex-wrap: wrap; gap: 8px; }
+      .skill-list span { background: var(--chip); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 600; transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease; }
+      .skill-list span:hover { background: var(--accent); color: var(--accent-ink); transform: translateY(-2px); }
+
+      /* Footer */
+      footer { margin-top: 60px; border-top: 1px solid var(--line); padding: 44px 0 54px; background: var(--bg-tint); }
+      footer h2 { margin-bottom: 10px; }
+      footer p { color: var(--muted); max-width: 52ch; }
+      .fineprint { color: var(--muted); font-size: 13.5px; margin-top: 34px; }
+      #copy-note { font-size: 14px; color: var(--accent); font-weight: 600; min-height: 22px; margin-top: 8px; }
+
+      /* Scroll reveal (only when JS + motion are available; class set by script) */
+      html.anim .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
+      html.anim .reveal.in { opacity: 1; transform: none; }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .game figure img, .tile img, .tile::after, .linkrow a, .btn, .skill-list span, .travel-drawer, .drawer-overlay { transition: none; }
+      }
+      @media (max-width: 760px) {
+        .stats { grid-template-columns: 1fr 1fr; }
+        .timeline::before { left: 9px; margin-left: 0; }
+        .timeline::after { left: 9px; }
+        .tl-item, .tl-item.right { width: 100%; left: 0; padding: 0 0 26px 42px; }
+        .tl-item::before, .tl-item.right::before { left: 20px; width: 22px; top: 35px; }
+        .tl-item:not(.right) .tl-dot, .tl-item.right .tl-dot { left: 0; right: auto; top: 26px; }
+        .tl-year, .tl-item:not(.right) .tl-year, .tl-item.right .tl-year {
+          position: static; font-size: 18px; padding: 5px 12px; margin-bottom: 10px;
+        }
+        .tl-card { padding: 18px 18px 16px; }
+        .games, .two-col { grid-template-columns: 1fr; }
+        nav a, nav button.nav-link { padding: 10px 9px; font-size: 14px; }
+        header.hero { min-height: clamp(540px, 94svh, 720px); }
+        .hero-content { padding-top: 90px; padding-bottom: 30px; }
+        .hero-bg img { object-position: 58% bottom; }
+        .reel-grid { gap: 4px; }
+        .tile { border-radius: 10px; }
+        .tile-play { width: 24px; height: 24px; border-radius: 7px; top: 7px; right: 7px; }
+        .tile-play svg { width: 10px; height: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Sections">
+      <div class="wrap">
+        <a href="#career">Career</a>
+        <a href="#projects">Projects</a>
+        <a href="#games">Games</a>
+        <a href="#content">Content</a>
+        <button class="nav-link" type="button" id="travel-open" aria-haspopup="dialog" aria-controls="travel-drawer">Travel</button>
+        <a href="#skills">Skills</a>
+        <span class="spacer"></span>
+        <a class="cta" href="mailto:Clintonthai148@gmail.com">Say hello</a>
+      </div>
+    </nav>
+
+    <header class="hero" id="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <img class="hero-bg-img" src="img/i1.svg" alt="" />
+      </div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="wrap hero-content">
+        <p class="hero-roles">Program management · Operations · Analytics</p>
+        <h1>Clinton Thai</h1>
+        <p class="lede">Operations leader with a creative streak. I have run a <strong>~$25M retail operation</strong> at Uniqlo, led <strong>127 people</strong> at Amazon, done tech art for <strong>two published indie games</strong>, and grown a travel audience of <strong>78K+</strong> as <strong>@chomagotchi</strong>.</p>
+        <p class="hero-where">Houston · Austin · Boston · Remote</p>
+        <div class="linkrow">
+          <a href="https://www.linkedin.com/in/clinton-thai" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/clintonthai" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.instagram.com/chomagotchi" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://www.tiktok.com/@chomagotchi?_r=1&amp;_t=ZT-9C7Ly2Mggnt" target="_blank" rel="noopener">TikTok</a>
+          <a href="#games">See the games ↓</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap hero-stats">
+      <div class="stats" id="stats">
+        <div class="stat"><b data-count="118" data-suffix="%">118%</b><span>of prior-year sales delivered at Uniqlo, at 150%+ of forecast on key items</span></div>
+        <div class="stat"><b data-count="110" data-prefix="$" data-suffix="K">$110K</b><span>saved per month at Amazon by reallocating sort labor and standardizing SOPs</span></div>
+        <div class="stat"><b data-count="127">127</b><span>direct reports led inside a 500+ associate Amazon operation</span></div>
+        <div class="stat"><b data-count="78" data-suffix="K+">78K+</b><span>followers across TikTok and Instagram, following the travels of @chomagotchi</span></div>
+      </div>
+    </div>
+
+    <main>
+      <section id="career">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">01</span><h2>Career timeline</h2></div>
+          <p class="sec-sub reveal">Most recent first — starting with my latest role at Uniqlo, then working back through Läderach, Amazon and Mutated Egg. Technical projects live in their own section below, separate from the job timeline.</p>
+
+          <div class="timeline">
+            <article class="tl-item is-latest reveal">
+              <span class="tl-dot" aria-hidden="true"></span>
+              <span class="tl-year">2025</span>
+              <div class="tl-card">
+                <span class="current-badge">Most recent role</span>
+                <h3>Uniqlo</h3>
+                <p class="role">Store Manager (SMC)</p>
+                <div class="meta-line"><span class="when">Jul 2025 – Sep 2026</span><span class="where">· Seattle, WA</span></div>
+                <ul>
+                  <li>Led program execution across departments in a high-volume store doing roughly <strong>$25M a year</strong>, hitting <strong>118% of prior-year sales</strong> while holding profitability targets.</li>
+                  <li>Owned KPI tracking across sales vs target, gross profit, inventory weeks on hand, SPMH and customer satisfaction, lifting <strong>CSAT by 16%</strong> and cutting complaint rates by <strong>16.7%</strong>.</li>
+                  <li>Built an <strong>AI-driven scheduling system</strong> that automated staffing allocation, cut planning time by <strong>65%</strong>, and helped key items reach <strong>150%+ of forecast</strong>.</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tl-item right reveal">
+              <span class="tl-dot" aria-hidden="true"></span>
+              <span class="tl-year">2024</span>
+              <div class="tl-card">
+                <h3>Läderach Chocolatier Suisse</h3>
+                <p class="role">District Store Operations</p>
+                <div class="meta-line"><span class="when">Feb 2024 – Nov 2024</span><span class="where">· Houston, TX</span></div>
+                <ul>
+                  <li>Built a <strong>Python Dash dashboard</strong> on AWS Lambda and the Jira API for KPI tracking across South and Midwest operations, cutting time on daily tasks by <strong>40%</strong>.</li>
+                  <li>Forecasted <strong>6,900 labor hours a month</strong> across 10 Midwest stores, supporting average monthly sales of <strong>$832K</strong> and sales per labor hour above $120.</li>
+                  <li>Training and development work <strong>doubled the team</strong>, improved traffic conversion by 5-6%, and helped grow annual customer traffic by <strong>22%</strong>.</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tl-item reveal">
+              <span class="tl-dot" aria-hidden="true"></span>
+              <span class="tl-year">2023</span>
+              <div class="tl-card">
+                <h3>Amazon</h3>
+                <p class="role">Operations Manager</p>
+                <div class="meta-line"><span class="when">Mar 2023 – Jan 2024</span><span class="where">· Orlando, FL</span></div>
+                <ul>
+                  <li>Led <strong>127 direct reports</strong> within an operation of 500+ associates and 8 assistant managers, processing <strong>150K packages a day</strong>; developed talent into four Process Assistant and two Area Manager promotions.</li>
+                  <li>Reallocated manual-sort resources and standardized SOP execution, cutting labor by about <strong>9,000 hours a month (83%)</strong> and saving <strong>$110K per month</strong>.</li>
+                  <li>Automated KPI dashboards and quarterly reporting with <strong>Python, SQL and Power BI</strong>, including SCADA industrial data from legacy systems.</li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="tl-item right reveal">
+              <span class="tl-dot" aria-hidden="true"></span>
+              <span class="tl-year">2021</span>
+              <div class="tl-card">
+                <h3>Mutated Egg</h3>
+                <p class="role">Retail Operations Analyst</p>
+                <div class="meta-line"><span class="when">May 2021 – Mar 2023</span><span class="where">· Austin, TX</span></div>
+                <ul>
+                  <li>Managed retail operations and profitability, delivering <strong>$131K in sales at a 19% margin</strong>.</li>
+                  <li>Aligned stakeholders and manufacturers on cost reduction and fulfillment, contributing to <strong>16% annual sales growth</strong>.</li>
+                  <li>Improved search visibility across Etsy, Amazon and TikTok storefronts with SEO and keyword strategy, growing monthly impressions by <strong>7%</strong>.</li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">02</span><h2>Projects</h2></div>
+          <p class="sec-sub reveal">Technical work kept separate from the career timeline — built to explore real-time data, analytics and systems I use on the job.</p>
+          <article class="project reveal">
+            <p class="meta">Feb 2026 · New York City · Technical project</p>
+            <h3>kdb+ Crypto Dashboard and Analytics Engine</h3>
+            <p>A simulated kdb+/q tick-data system built with a three-tier market architecture: a tickerplant for live-feed ingestion and timestamps, a real-time database for intraday in-memory storage, and a historical database for on-disk persistence. Python Dash and Power BI dashboards connect to the q data layer for real-time KPI monitoring, mirroring production trading-support observability workflows.</p>
+            <div class="tags"><span>kdb+ / q</span><span>Python Dash</span><span>Power BI</span><span>Tick data</span><span>Real-time systems</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="games">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">03</span><h2>Games</h2></div>
+          <p class="sec-sub reveal">Two published games from my time at UT Austin, where I studied Arts and Entertainment Technologies. On both teams I worked as a tech artist, bridging the art and the build.</p>
+          <div class="games">
+            <article class="game reveal">
+              <figure><img src="img/i2.svg" alt="Grime Spree key art: a raccoon mascot with a broom in front of the game's metallic title logo" /></figure>
+              <div class="body">
+                <h3>Grime Spree</h3>
+                <p class="meta">Team Raccoon · Tech Artist · UT Austin 2D Game Dev Capstone</p>
+                <p>A fast-paced sweep-em-up dungeon crawler. You play a crime and grime fighting janitor who shoots and cleans through dilapidated sci-fi city buildings infested with dirt and slime monsters. Twin-stick shooting, deep grime.</p>
+                <div class="actions">
+                  <a class="btn primary" href="https://onefin.itch.io/grime-spree" target="_blank" rel="noopener">Play on itch.io</a>
+                </div>
+              </div>
+            </article>
+            <article class="game reveal">
+              <figure><img src="img/i3.svg" alt="Year of the Raven key art: Corvus the blackbird under a sky full of floating lanterns" /></figure>
+              <div class="body">
+                <h3>Year of the Raven</h3>
+                <p class="meta">Blackbird Studio · Tech Artist</p>
+                <p>The Emperor decrees a 13th divine animal will join the Zodiac. You are Corvus, a blackbird shooting your shot at the title. Win over the twelve Zodiac animals by solving their puzzles, use peck and tornado wind powers, and collect stars to build your constellation.</p>
+                <div class="actions">
+                  <a class="btn primary" href="https://jiaxinhuang.itch.io/year-of-the-raven" target="_blank" rel="noopener">Play on itch.io</a>
+                  <a class="btn" href="https://www.yearoftheraven.me/" target="_blank" rel="noopener">Game website</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="content">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">04</span><h2>Content creation</h2></div>
+          <div class="reveal">
+            <p class="content-lede">Photography turned into a channel. As <strong style="color: var(--ink);">@chomagotchi</strong> I shoot travel photography and short-form video, here, there and everywhere. <strong style="color: var(--ink);">78K+ people follow along across TikTok and Instagram</strong>, under the same handle on both. The latest series comes from Ho Chi Minh City, Vietnam, filmed in December 2026.</p>
+            <div class="linkrow" style="margin-top: 18px; margin-bottom: 0;">
+              <a href="https://www.instagram.com/chomagotchi" target="_blank" rel="noopener">@chomagotchi on Instagram</a>
+              <a href="https://www.tiktok.com/@chomagotchi?_r=1&amp;_t=ZT-9C7Ly2Mggnt" target="_blank" rel="noopener">@chomagotchi on TikTok</a>
+            </div>
+          </div>
+          <p class="feed-label reveal">Latest reels · Instagram</p>
+          <div class="reel-grid reveal" style="margin-top: 10px;">
+            <a class="tile" href="https://www.instagram.com/reel/Dgqqet2hvny/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Ho Chi Minh City, Vietnam">
+              <img src="img/i4.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.instagram.com/reel/DgfadPwBnpT/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Vietnam">
+              <img src="img/i5.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.instagram.com/reel/DgcmpOUhO4P/" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's Instagram reel: Ho Chi Minh City vlog">
+              <img src="img/i6.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+          </div>
+          <p class="feed-label reveal">Latest videos · TikTok</p>
+          <div class="reel-grid reveal" style="margin-top: 10px;">
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7717744433776643342" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i7.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7716712189238824206" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i8.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7716695641769987341" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i9.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715888082922392862" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i10.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715458749678308622" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i11.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+            <a class="tile" href="https://www.tiktok.com/@chomagotchi/video/7715456764304493838" target="_blank" rel="noopener" aria-label="Watch @chomagotchi's TikTok video">
+              <img src="img/i12.svg" alt="" loading="lazy" />
+              <span class="tile-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.3v11.4c0 .9 1 1.5 1.8 1L14 9a1.16 1.16 0 0 0 0-2L5.8 1.3C5 .8 4 1.4 4 2.3z"/></svg></span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="skills">
+        <div class="wrap">
+          <div class="sec-head reveal"><span class="no">05</span><h2>Skills and education</h2></div>
+          <div class="two-col">
+            <div class="panel reveal">
+              <h3>Program and operations</h3>
+              <div class="skill-list">
+                <span>Cross-functional program execution</span><span>Stakeholder alignment</span><span>KPI definition and tracking</span><span>Process improvement</span><span>Automation</span><span>Labor planning</span><span>Agile / Scrum</span><span>DMAIC</span><span>Six Sigma Lean Yellow Belt, certified</span>
+              </div>
+              <h3 style="margin-top: 22px;">Data and technology</h3>
+              <div class="skill-list">
+                <span>Python</span><span>SQL</span><span>Power BI</span><span>Tableau</span><span>Dash</span><span>AWS / Lambda</span><span>Jira API</span><span>kdb+ / q</span><span>pandas</span><span>Databricks</span><span>Git</span><span>JavaScript</span><span>TypeScript</span><span>Node.js</span><span>C++</span><span>C#</span>
+              </div>
+            </div>
+            <div class="panel reveal">
+              <h3>Education</h3>
+              <p><strong>The University of Texas at Austin</strong><br />B.S. Arts and Entertainment Technologies, minor in Computer Science<br />School of Design and Creative Technologies · May 2022</p>
+              <p><strong>Houston City College</strong><br />A.S. Computer Science · May 2018</p>
+              <p>The degree is the thread through everything here: part engineering, part design, which is how an operations career ends up next to game credits and a camera roll.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="drawer-overlay" id="travel-overlay" aria-hidden="true"></div>
+    <aside class="travel-drawer" id="travel-drawer" role="dialog" aria-modal="true" aria-labelledby="travel-title" aria-hidden="true">
+      <div class="drawer-head">
+        <h2 id="travel-title">Travel</h2>
+        <button class="drawer-close" id="travel-close" type="button" aria-label="Close travel panel">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 2.2a1 1 0 0 1 1.4 0L8 6.6l4.4-4.4a1 1 0 1 1 1.4 1.4L9.4 8l4.4 4.4a1 1 0 1 1-1.4 1.4L8 9.4l-4.4 4.4a1 1 0 1 1-1.4-1.4L6.6 8 2.2 3.6a1 1 0 0 1 0-1.4z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <p class="drawer-intro">The hobby, plain and simple: I travel. New cities, old streets, night markets and mountain railways, usually with a camera in hand. A few favorite stops so far:</p>
+
+      <div class="travel-country">
+        <h3>Vietnam</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i13.svg" alt="Clinton in a sunflower mirror room in Ho Chi Minh City" loading="lazy" />
+            <figcaption>Ho Chi Minh City</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>China</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i14.svg" alt="Clinton in front of the Temple of Heaven in Beijing" loading="lazy" />
+            <figcaption>Temple of Heaven, Beijing</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i15.svg" alt="The Great Wall of China winding over green hills" loading="lazy" />
+            <figcaption>Great Wall</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i16.svg" alt="The Bund waterfront and Shanghai skyline" loading="lazy" />
+            <figcaption>The Bund, Shanghai</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i17.svg" alt="Qingdao coastline and city view" loading="lazy" />
+            <figcaption>Qingdao</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Japan</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i18.svg" alt="Tokyo street scene" loading="lazy" />
+            <figcaption>Tokyo</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i19.svg" alt="Dotonbori canal and neon signs in Osaka" loading="lazy" />
+            <figcaption>Osaka</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i20.svg" alt="Kamakura street and temple scenery" loading="lazy" />
+            <figcaption>Kamakura</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i21.svg" alt="Owakudani volcanic valley in Hakone" loading="lazy" />
+            <figcaption>Owakudani, Hakone</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i22.svg" alt="Clinton with arms raised in front of Himeji Castle" loading="lazy" />
+            <figcaption>Himeji Castle</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Taiwan</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i23.svg" alt="Jiufen old street in the hills of Taiwan" loading="lazy" />
+            <figcaption>Jiufen</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i24.svg" alt="Shifen railway town in Taiwan" loading="lazy" />
+            <figcaption>Shifen</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i25.svg" alt="Wulai river gorge and greenery in Taiwan" loading="lazy" />
+            <figcaption>Wulai</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i26.svg" alt="Beitou hot spring valley in Taipei" loading="lazy" />
+            <figcaption>Beitou</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>South Korea</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i27.svg" alt="Seoul city scene" loading="lazy" />
+            <figcaption>Seoul</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Canada</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i28.svg" alt="Vancouver waterfront and skyline" loading="lazy" />
+            <figcaption>Vancouver</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Honduras</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i29.svg" alt="Clinton on a deck overlooking the green hills of Roatán, Honduras" loading="lazy" />
+            <figcaption>Roatán</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Belize</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i30.svg" alt="Clinton on the beach in front of the lighthouse at Harvest Caye, Belize" loading="lazy" />
+            <figcaption>Harvest Caye</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>Mexico</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i31.svg" alt="Clinton on the beach in front of a painted shipwreck in Cozumel, Mexico" loading="lazy" />
+            <figcaption>Cozumel</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i32.svg" alt="Clinton outside a wooden cigar shop in Costa Maya, Mexico" loading="lazy" />
+            <figcaption>Costa Maya</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="travel-country">
+        <h3>United States</h3>
+        <div class="travel-grid">
+          <figure class="travel-tile">
+            <img src="img/i33.svg" alt="Bainbridge Island, Washington" loading="lazy" />
+            <figcaption>Bainbridge Island, WA</figcaption>
+          </figure>
+          <figure class="travel-tile">
+            <img src="img/i34.svg" alt="Vashon Island, Washington" loading="lazy" />
+            <figcaption>Vashon Island, WA</figcaption>
+          </figure>
+        </div>
+      </div>
+    </aside>
+
+    <footer>
+      <div class="wrap">
+        <h2>Say hello</h2>
+        <p>For roles in program management, operations and analytics, or for content collaborations, my inbox is open.</p>
+        <div class="linkrow">
+          <a href="mailto:Clintonthai148@gmail.com">Clintonthai148@gmail.com</a>
+          <button class="btn" id="copy-email" type="button">Copy email</button>
+          <a href="https://www.linkedin.com/in/clinton-thai" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/clintonthai" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p id="copy-note" role="status" aria-live="polite"></p>
+        <p class="fineprint">Clinton Thai · Houston, TX · © 2026</p>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+        /* Copy email */
+        var btn = document.getElementById("copy-email");
+        var note = document.getElementById("copy-note");
+        btn.addEventListener("click", function () {
+          var email = "Clintonthai148@gmail.com";
+          function done() { note.textContent = "Copied. Talk soon."; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(email).then(done, function () { note.textContent = email; });
+          } else {
+            note.textContent = email;
+          }
+        });
+
+        /* Travel drawer */
+        var drawer = document.getElementById("travel-drawer");
+        var overlay = document.getElementById("travel-overlay");
+        var openBtn = document.getElementById("travel-open");
+        var closeBtn = document.getElementById("travel-close");
+        function setTravel(open) {
+          drawer.classList.toggle("open", open);
+          overlay.classList.toggle("open", open);
+          drawer.setAttribute("aria-hidden", open ? "false" : "true");
+          document.body.style.overflow = open ? "hidden" : "";
+          if (open) { closeBtn.focus(); } else { openBtn.focus(); }
+        }
+        openBtn.addEventListener("click", function () { setTravel(true); });
+        closeBtn.addEventListener("click", function () { setTravel(false); });
+        overlay.addEventListener("click", function () { setTravel(false); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && drawer.classList.contains("open")) setTravel(false);
+        });
+
+        if (reduceMotion) return;
+
+        document.documentElement.classList.add("anim");
+
+        /* Scroll reveal */
+        var revealEls = document.querySelectorAll(".reveal");
+        if ("IntersectionObserver" in window) {
+          var revealObs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("in");
+                revealObs.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.12 });
+          revealEls.forEach(function (el) { revealObs.observe(el); });
+        } else {
+          revealEls.forEach(function (el) { el.classList.add("in"); });
+        }
+
+        /* Animated stat counters */
+        function countUp(el) {
+          var target = parseFloat(el.getAttribute("data-count"));
+          var decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
+          var prefix = el.getAttribute("data-prefix") || "";
+          var suffix = el.getAttribute("data-suffix") || "";
+          var start = null;
+          var duration = 1300;
+          function frame(ts) {
+            if (!start) start = ts;
+            var p = Math.min((ts - start) / duration, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = prefix + (target * eased).toFixed(decimals) + suffix;
+            if (p < 1) requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+        }
+        var statsEl = document.getElementById("stats");
+        if (statsEl && "IntersectionObserver" in window) {
+          var statsObs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                statsEl.querySelectorAll("[data-count]").forEach(countUp);
+                statsObs.disconnect();
+              }
+            });
+          }, { threshold: 0.35 });
+          statsObs.observe(statsEl);
+        }
+
+        /* Hero parallax: the background photo drifts on scroll and eases toward the pointer */
+        var hero = document.getElementById("hero");
+        var heroBgImg = document.querySelector(".hero-bg-img");
+        var heroContent = document.querySelector(".hero-content");
+        if (hero && heroBgImg && heroContent) {
+          var tx = 0, ty = 0, cx = 0, cy = 0;
+          if (finePointer) {
+            hero.addEventListener("pointermove", function (e) {
+              var r = hero.getBoundingClientRect();
+              tx = (e.clientX - r.left) / r.width - 0.5;
+              ty = (e.clientY - r.top) / r.height - 0.5;
+            });
+            hero.addEventListener("pointerleave", function () { tx = 0; ty = 0; });
+          }
+          (function loop() {
+            cx += (tx - cx) * 0.055;
+            cy += (ty - cy) * 0.055;
+            var sy = Math.max(0, window.scrollY || 0);
+            heroBgImg.style.transform = "translate3d(" + (cx * -10).toFixed(2) + "px," + (sy * 0.05 + cy * -7).toFixed(2) + "px,0) scale(1.05)";
+            heroContent.style.transform = "translate3d(" + (cx * 10).toFixed(2) + "px," + (cy * 7).toFixed(2) + "px,0)";
+            requestAnimationFrame(loop);
+          })();
+        }
+
+        /* Gentle tilt on game cards */
+        if (finePointer) {
+          document.querySelectorAll(".game").forEach(function (card) {
+            card.addEventListener("pointermove", function (e) {
+              var r = card.getBoundingClientRect();
+              var rx = ((e.clientY - r.top) / r.height - 0.5) * -4;
+              var ry = ((e.clientX - r.left) / r.width - 0.5) * 4;
+              card.style.transform = "perspective(900px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+            });
+            card.addEventListener("pointerleave", function () { card.style.transform = ""; });
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
